@@ -166,8 +166,10 @@ export default function ChatInterface() {
     }
 
     // Set initial persona message after the component has mounted
-    resetChatWithPersona(currentPersona);
-
+    if(messages.length === 0){
+        resetChatWithPersona(currentPersona);
+    }
+    
     // Cleanup function to save conversation when the component unmounts
     const cleanup = () => {
       saveConversation(messages);
@@ -186,44 +188,39 @@ export default function ChatInterface() {
   const addUserMessageAndGetResponse = async (text: string) => {
     if (!text.trim()) return;
 
-    setMessages((prev) => {
-      const newUserMessage: Message = { id: Date.now(), text, sender: 'user' };
-      return [...prev, newUserMessage];
-    });
-
+    const newUserMessage: Message = { id: Date.now(), text, sender: 'user' };
+    const updatedMessages = [...messages, newUserMessage];
+    setMessages(updatedMessages);
     setIsGeneratingResponse(true);
 
-    // We need to use a function form of setMessages to get the latest state
-    setMessages(prevMessages => {
-        const conversationLog = prevMessages
-          .slice(-6) // Get last 6 messages for context
-          .map(
-            (msg) =>
-              `${msg.sender === 'ai' ? currentPersona.name : 'User'}: ${msg.text}`
-          )
-          .join('\n');
-        
-        generateChatResponse({
-          personaPrompt: currentPersona.prompt,
-          conversationLog,
-          userInput: text,
-        }).then(result => {
-          addAiMessage(result.response);
-        }).catch(error => {
-          console.error('Failed to get AI response:', error);
-          toast({
-            variant: 'destructive',
-            title: 'AI 응답 오류',
-            description: '응답을 생성하는 데 실패했습니다. 잠시 후 다시 시도해주세요.',
-          });
-          addAiMessage('죄송해요, 지금은 답변하기 어렵네요. 다른 이야기를 해볼까요?');
-        }).finally(() => {
-          setIsGeneratingResponse(false);
-        });
+    try {
+      const conversationLog = updatedMessages
+        .slice(-6) // Get last 6 messages for context
+        .map(
+          (msg) =>
+            `${msg.sender === 'ai' ? currentPersona.name : 'User'}: ${msg.text}`
+        )
+        .join('\n');
 
-        return prevMessages; // Return the state as it was, the update happens in the async callback
-    });
+      const result = await generateChatResponse({
+        personaPrompt: currentPersona.prompt,
+        conversationLog,
+        userInput: text,
+      });
+      addAiMessage(result.response);
+    } catch (error) {
+      console.error('Failed to get AI response:', error);
+      toast({
+        variant: 'destructive',
+        title: 'AI 응답 오류',
+        description: '응답을 생성하는 데 실패했습니다. 잠시 후 다시 시도해주세요.',
+      });
+      addAiMessage('죄송해요, 지금은 답변하기 어렵네요. 다른 이야기를 해볼까요?');
+    } finally {
+      setIsGeneratingResponse(false);
+    }
   };
+
 
   const addAiMessage = (text: string, persona = currentPersona, isInitialMessage = false) => {
     setMessages((prev) => {
