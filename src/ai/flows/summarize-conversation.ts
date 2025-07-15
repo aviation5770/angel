@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -24,7 +25,7 @@ const SummarizeConversationOutputSchema = z.object({
   summary: z
     .string()
     .describe(
-      'A concise summary of the conversation, including key topics discussed and the overall emotional state of the senior.'
+      'A concise summary of the conversation, including key topics discussed and the overall emotional state of the senior. This must be in Korean.'
     ),
 });
 export type SummarizeConversationOutput = z.infer<
@@ -41,14 +42,14 @@ const prompt = ai.definePrompt({
   name: 'summarizeConversationPrompt',
   input: {schema: SummarizeConversationInputSchema},
   output: {schema: SummarizeConversationOutputSchema},
-  prompt: `You are an AI assistant specialized in summarizing conversations for caregivers. 
+  prompt: `You are an AI assistant specialized in summarizing conversations for caregivers.
   
-  Please provide a concise summary of the following conversation log. The summary MUST be in KOREAN.
-  
-  The summary should highlight the key topics discussed and the overall emotional state of the senior. This summary should allow caregivers to quickly understand the essence of the conversation without reading the entire log.
+Your task is to provide a concise summary of the conversation log provided below.
+The summary MUST be written in KOREAN.
+The summary should highlight the key topics discussed and the overall emotional state of the senior.
 
-  Conversation Log:
-  {{{conversationLog}}}`,
+Conversation Log:
+{{{conversationLog}}}`,
 });
 
 const summarizeConversationFlow = ai.defineFlow(

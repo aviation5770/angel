@@ -1,3 +1,4 @@
+
 // src/ai/flows/detect-risk.ts
 'use server';
 /**
@@ -29,7 +30,7 @@ const DetectRiskOutputSchema = z.object({
   alertMessage: z
     .string()
     .describe(
-      'A message describing the potential risk and recommended actions.'
+      'A message describing the potential risk and recommended actions. This must be in Korean.'
     ),
 });
 export type DetectRiskOutput = z.infer<typeof DetectRiskOutputSchema>;
@@ -44,16 +45,16 @@ const prompt = ai.definePrompt({
   output: {schema: DetectRiskOutputSchema},
   prompt: `You are an AI assistant designed to detect critical situations or unusual behavior in a conversation log between a senior citizen and an AI chatbot.
 
-  Analyze the following conversation log and determine if there is a critical situation or unusual behavior that requires immediate attention.
+Analyze the following conversation log and determine if there is a critical situation or unusual behavior that requires immediate attention.
 
-  Conversation Log: {{{conversationLog}}}
+Conversation Log: {{{conversationLog}}}
 
-  Based on your analysis, determine the value of the isCriticalSituation boolean, and generate an appropriate alertMessage. 
-  The alertMessage MUST be in KOREAN.
-  
-  If the conversation includes topics like self-harm, health emergencies, scams, or significant changes in behavior, then isCriticalSituation should be true.
-  If the conversation is normal, then isCriticalSituation should be false and the alert message MUST be "위험이 감지되지 않았습니다.".
-  `,
+Based on your analysis, determine the value of the isCriticalSituation boolean, and generate an appropriate alertMessage.
+The alertMessage MUST be in KOREAN.
+
+If the conversation includes topics like self-harm, health emergencies, scams, or significant changes in behavior, then isCriticalSituation should be true.
+If the conversation is normal, then isCriticalSituation should be false and the alert message MUST be "위험이 감지되지 않았습니다.".
+`,
 });
 
 const detectRiskFlow = ai.defineFlow(
