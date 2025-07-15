@@ -32,7 +32,7 @@ export default function DashboardLayout({
     const [guardianInfo, setGuardianInfo] = useState({ name: '보호자', email: '' });
 
     useEffect(() => {
-        const storedInfo = localStorage.getItem('guardianInfo');
+        const storedInfo = localStorage.getItem('currentGuardian');
         if (storedInfo) {
             setGuardianInfo(JSON.parse(storedInfo));
         } else {
@@ -42,7 +42,7 @@ export default function DashboardLayout({
     }, [router]);
 
     const handleLogout = () => {
-        localStorage.removeItem('guardianInfo');
+        localStorage.removeItem('currentGuardian');
         localStorage.removeItem('guardianConnectionCode');
         localStorage.removeItem('chatHistory');
         localStorage.removeItem('isSeniorConnected');

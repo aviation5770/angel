@@ -10,23 +10,49 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Logo } from '@/components/Logo';
+import { useToast } from '@/hooks/use-toast';
 
 export default function GuardianLoginPage() {
   const router = useRouter();
+  const { toast } = useToast();
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    // In a real app, you would validate credentials.
-    // Here, we just ensure some user data exists for the dashboard to display.
-    // If no user has signed up, create a default user.
-    if (!localStorage.getItem('guardianInfo')) {
-        const dummyUser = {
-            name: '홍길동',
-            email: 'hong.gildong@example.com'
-        };
-        localStorage.setItem('guardianInfo', JSON.stringify(dummyUser));
+    const formData = new FormData(e.currentTarget);
+    const email = formData.get('email') as string;
+    const password = formData.get('password') as string;
+
+    const guardians = JSON.parse(localStorage.getItem('guardians') || '[]');
+    const foundUser = guardians.find((user: any) => user.email === email && user.password === password);
+
+    if (foundUser) {
+      localStorage.setItem('currentGuardian', JSON.stringify(foundUser));
+      router.push('/dashboard');
+    } else {
+        // For the first time user without any signup, create a default user for demonstration.
+        if (guardians.length === 0) {
+            const dummyUser = {
+                name: '홍길동',
+                email: 'hong.gildong@example.com',
+                password: 'password'
+            };
+            const dummyGuardians = [dummyUser];
+            localStorage.setItem('guardians', JSON.stringify(dummyGuardians));
+            localStorage.setItem('currentGuardian', JSON.stringify(dummyUser));
+            
+            toast({
+                title: '데모 계정으로 로그인',
+                description: '기본 계정(hong.gildong@example.com / password)으로 로그인합니다.',
+            });
+            router.push('/dashboard');
+        } else {
+            toast({
+                variant: 'destructive',
+                title: '로그인 실패',
+                description: '이메일 또는 비밀번호가 올바르지 않습니다.',
+            });
+        }
     }
-    router.push('/dashboard');
   };
 
   return (
@@ -41,11 +67,11 @@ export default function GuardianLoginPage() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">이메일</Label>
-              <Input id="email" type="email" placeholder="name@example.com" required />
+              <Input id="email" name="email" type="email" placeholder="name@example.com" required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">비밀번호</Label>
-              <Input id="password" type="password" required />
+              <Input id="password" name="password" type="password" required />
             </div>
           </CardContent>
           <CardFooter className="flex-col gap-4">

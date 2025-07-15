@@ -10,20 +10,36 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Logo } from '@/components/Logo';
+import { useToast } from '@/hooks/use-toast';
 
 export default function GuardianSignupPage() {
   const router = useRouter();
+  const { toast } = useToast();
 
   const handleSignup = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     const name = formData.get('name') as string;
     const email = formData.get('email') as string;
+    const password = formData.get('password') as string;
 
-    const guardianInfo = { name, email };
-    // Clear any previous login info and set the new one
-    localStorage.removeItem('guardianInfo');
-    localStorage.setItem('guardianInfo', JSON.stringify(guardianInfo));
+    const guardians = JSON.parse(localStorage.getItem('guardians') || '[]');
+    const existingUser = guardians.find((user: any) => user.email === email);
+
+    if (existingUser) {
+      toast({
+        variant: 'destructive',
+        title: '가입 실패',
+        description: '이미 사용 중인 이메일입니다.',
+      });
+      return;
+    }
+
+    const newGuardian = { name, email, password };
+    guardians.push(newGuardian);
+    
+    localStorage.setItem('guardians', JSON.stringify(guardians));
+    localStorage.setItem('currentGuardian', JSON.stringify(newGuardian));
     
     router.push('/dashboard');
   };
