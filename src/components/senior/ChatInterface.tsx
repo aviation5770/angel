@@ -90,7 +90,14 @@ export default function ChatInterface() {
     conversationStartTimeRef.current = null; // Reset for next conversation
   };
 
+  const resetChatWithPersona = (persona: Persona) => {
+    saveConversation(messages); // Save previous conversation before resetting
+    setMessages([]);
+    addAiMessage(`안녕하세요! 당신의 ${persona.name}입니다. 오늘 어떤 이야기를 해볼까요?`, persona, true);
+  }
+
   useEffect(() => {
+    // Initial setup for Speech Recognition
     const SpeechRecognition =
       window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
@@ -158,24 +165,17 @@ export default function ChatInterface() {
       });
     }
 
+    // Set initial persona message after the component has mounted
     resetChatWithPersona(currentPersona);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
-  useEffect(() => {
-    // Save conversation when the component unmounts
-    return () => {
+    // Cleanup function to save conversation when the component unmounts
+    const cleanup = () => {
       saveConversation(messages);
     };
+    return cleanup;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [messages]);
+  }, []); // Run only once on component mount
 
-
-  const resetChatWithPersona = (persona: Persona) => {
-    saveConversation(messages); // Save previous conversation before resetting
-    setMessages([]);
-    addAiMessage(`안녕하세요! 당신의 ${persona.name}입니다. 오늘 어떤 이야기를 해볼까요?`, persona, true);
-  }
 
   const handlePersonaChange = (personaKey: string) => {
     const newPersona = personas[personaKey];
