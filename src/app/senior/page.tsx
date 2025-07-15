@@ -26,9 +26,8 @@ export default function SeniorLinkPage() {
         title: '연결 성공!',
         description: '보호자와 성공적으로 연결되었습니다. 잠시 후 채팅 화면으로 이동합니다.',
       });
-      // Add a small delay to ensure the user sees the toast before navigating
       setTimeout(() => {
-        router.push('/senior/chat');
+        window.location.href = '/senior/chat';
       }, 1500);
     } else {
       toast({
