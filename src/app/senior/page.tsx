@@ -8,14 +8,32 @@ import { Label } from '@/components/ui/label';
 import { Logo } from '@/components/Logo';
 import { HeartHandshake } from 'lucide-react';
 import Link from 'next/link';
+import { useToast } from '@/hooks/use-toast';
+import React from 'react';
 
 export default function SeniorLinkPage() {
   const router = useRouter();
+  const { toast } = useToast();
+  const [code, setCode] = React.useState('');
 
   const handleConnect = (e: React.FormEvent) => {
     e.preventDefault();
-    // Mock connect logic
-    router.push('/senior/chat');
+    const guardianCode = localStorage.getItem('guardianConnectionCode');
+
+    if (code === guardianCode) {
+      localStorage.setItem('isSeniorConnected', 'true');
+      toast({
+        title: '연결 성공!',
+        description: '보호자와 성공적으로 연결되었습니다.',
+      });
+      router.push('/senior/chat');
+    } else {
+      toast({
+        variant: 'destructive',
+        title: '연결 실패',
+        description: '보호자 코드가 올바르지 않습니다. 다시 확인해주세요.',
+      });
+    }
   };
 
   return (
@@ -38,6 +56,8 @@ export default function SeniorLinkPage() {
                 placeholder="예: 123-456"
                 className="h-14 text-center text-2xl tracking-widest"
                 required
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
               />
             </div>
             <Button type="submit" size="lg" className="h-14 w-full text-xl">

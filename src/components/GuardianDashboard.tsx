@@ -7,6 +7,7 @@ import {
   BarChart2,
   Bot,
   MessageSquare,
+  Copy,
 } from 'lucide-react';
 import {
   Card,
@@ -16,7 +17,6 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { PersonaCustomizer } from './PersonaCustomizer';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 import {
   Table,
@@ -38,6 +38,10 @@ import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { summarizeConversation } from '@/ai/flows/summarize-conversation';
 import { detectRisk } from '@/ai/flows/detect-risk';
 import { Skeleton } from './ui/skeleton';
+import { Button } from './ui/button';
+import { useToast } from '@/hooks/use-toast';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
 
 const chartConfig = {
   joy: { label: '기쁨', color: 'hsl(var(--chart-2))' },
@@ -74,8 +78,18 @@ export function GuardianDashboard() {
   const [conversations, setConversations] = useState<ProcessedConversation[]>([]);
   const [emotionChartData, setEmotionChartData] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [connectionCode, setConnectionCode] = useState('');
+  const { toast } = useToast();
 
   useEffect(() => {
+    // Generate or retrieve connection code
+    let code = localStorage.getItem('guardianConnectionCode');
+    if (!code) {
+      code = `${Math.floor(100 + Math.random() * 900)}-${Math.floor(100 + Math.random() * 900)}`;
+      localStorage.setItem('guardianConnectionCode', code);
+    }
+    setConnectionCode(code);
+
     async function loadAndProcessConversations() {
       setIsLoading(true);
       const storedData = localStorage.getItem('chatHistory');
@@ -87,10 +101,9 @@ export function GuardianDashboard() {
       const storedConversations: StoredConversation[] = JSON.parse(storedData);
       const processed: ProcessedConversation[] = [];
 
-      // For emotion chart aggregation
       const dailyEmotions: Record<string, { joy: number, sadness: number, neutral: number, count: number }> = {};
 
-      for (const convo of storedConversations.slice(-7)) { // Process last 7 conversations
+      for (const convo of storedConversations.slice(-7)) {
         try {
           const [summaryResult, riskResult] = await Promise.all([
             summarizeConversation({ conversationLog: convo.log }),
@@ -107,7 +120,6 @@ export function GuardianDashboard() {
             alertMessage: riskResult.isCriticalSituation ? riskResult.alertMessage : undefined,
           });
 
-          // Aggregate emotions by day
           const dateKey = new Date(convo.date).toLocaleDateString('ko-KR', { weekday: 'short' }).replace('.', '');
           if (!dailyEmotions[dateKey]) {
             dailyEmotions[dateKey] = { joy: 0, sadness: 0, neutral: 0, count: 0 };
@@ -128,7 +140,7 @@ export function GuardianDashboard() {
           joy: data.joy,
           sadness: data.sadness,
           neutral: data.neutral,
-      })).slice(-7); // take last 7 days for chart
+      })).slice(-7);
 
       setEmotionChartData(chartData);
       setConversations(processed.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
@@ -138,6 +150,14 @@ export function GuardianDashboard() {
     loadAndProcessConversations();
   }, []);
 
+  const handleCopyCode = () => {
+    navigator.clipboard.writeText(connectionCode);
+    toast({
+      title: "연결 코드 복사됨",
+      description: "코드가 클립보드에 복사되었습니다.",
+    });
+  };
+
   const highRiskAlerts = conversations.filter(c => c.risk === '높음');
 
   return (
@@ -146,16 +166,41 @@ export function GuardianDashboard() {
         <h1 className="text-3xl font-bold font-headline">대시보드</h1>
         <p className="text-muted-foreground">안녕하세요! 부모님의 최근 소식입니다.</p>
       </div>
+      
+      <Card>
+        <CardHeader>
+          <CardTitle>어르신과 연결하기</CardTitle>
+          <CardDescription>
+            어르신 기기에서 아래 코드를 입력하여 계정을 연결하세요.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center space-x-2">
+            <div className="grid flex-1 gap-2">
+                <Label htmlFor="connection-code" className="sr-only">
+                    연결 코드
+                </Label>
+                <Input
+                    id="connection-code"
+                    value={connectionCode}
+                    readOnly
+                    className="text-lg font-mono tracking-widest"
+                />
+            </div>
+            <Button onClick={handleCopyCode} variant="outline" size="icon" aria-label="코드 복사">
+                <Copy className="h-4 w-4" />
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="overview">
             <BarChart2 className="mr-2 h-4 w-4" /> 개요
           </TabsTrigger>
           <TabsTrigger value="conversations">
             <MessageSquare className="mr-2 h-4 w-4" /> 대화 기록
-          </TabsTrigger>
-          <TabsTrigger value="persona">
-            <Bot className="mr-2 h-4 w-4" /> AI 페르소나
           </TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="mt-6 space-y-6">
@@ -273,9 +318,6 @@ export function GuardianDashboard() {
               )}
             </CardContent>
           </Card>
-        </TabsContent>
-        <TabsContent value="persona" className="mt-6">
-          <PersonaCustomizer />
         </TabsContent>
       </Tabs>
     </div>
