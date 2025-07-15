@@ -23,10 +23,6 @@ export default function SeniorLinkPage() {
 
     if (code === guardianCode && guardianCode) {
       localStorage.setItem('isSeniorConnected', 'true');
-      toast({
-        title: '연결 성공!',
-        description: '보호자와 성공적으로 연결되었습니다.',
-      });
       router.push('/senior/chat');
     } else {
       toast({
