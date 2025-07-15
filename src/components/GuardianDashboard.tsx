@@ -113,13 +113,13 @@ export function GuardianDashboard() {
           
           processed.push({
             id: convo.date,
-            date: new Date(convo.date).toLocaleDateString('ko-KR'),
+            date: new Date(convo.date).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }),
             summary: summaryResult.summary,
             risk: riskLevel,
             alertMessage: riskResult.isCriticalSituation ? riskResult.alertMessage : undefined,
           });
 
-          const dateKey = new Date(convo.date).toLocaleDateString('ko-KR', { month: '2-digit', day: '2-digit' }).replace(/\. /g, '.').replace('.', '월 ').replace(' ', '') + '일';
+          const dateKey = new Date(convo.date).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' });
           if (!dailyEmotions[dateKey]) {
             dailyEmotions[dateKey] = { joy: 0, sadness: 0, neutral: 0, count: 0 };
           }

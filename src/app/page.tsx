@@ -22,36 +22,38 @@ export default function GuardianLoginPage() {
     const email = formData.get('email') as string;
     const password = formData.get('password') as string;
 
-    const guardians = JSON.parse(localStorage.getItem('guardians') || '[]');
+    const storedGuardians = localStorage.getItem('guardians');
+    const guardians = storedGuardians ? JSON.parse(storedGuardians) : [];
+
+    if (guardians.length === 0) {
+        // No users exist, create a demo user and log in.
+        const demoUser = {
+            name: '홍길동',
+            email: 'hong.gildong@example.com',
+            password: 'password'
+        };
+        localStorage.setItem('guardians', JSON.stringify([demoUser]));
+        localStorage.setItem('currentGuardian', JSON.stringify(demoUser));
+        
+        toast({
+            title: '데모 계정으로 로그인',
+            description: '기본 계정(hong.gildong@example.com / password)으로 로그인합니다.',
+        });
+        router.push('/dashboard');
+        return;
+    }
+
     const foundUser = guardians.find((user: any) => user.email === email && user.password === password);
 
     if (foundUser) {
       localStorage.setItem('currentGuardian', JSON.stringify(foundUser));
       router.push('/dashboard');
     } else {
-        // For the first time user without any signup, create a default user for demonstration.
-        if (guardians.length === 0) {
-            const dummyUser = {
-                name: '홍길동',
-                email: 'hong.gildong@example.com',
-                password: 'password'
-            };
-            const dummyGuardians = [dummyUser];
-            localStorage.setItem('guardians', JSON.stringify(dummyGuardians));
-            localStorage.setItem('currentGuardian', JSON.stringify(dummyUser));
-            
-            toast({
-                title: '데모 계정으로 로그인',
-                description: '기본 계정(hong.gildong@example.com / password)으로 로그인합니다.',
-            });
-            router.push('/dashboard');
-        } else {
-            toast({
-                variant: 'destructive',
-                title: '로그인 실패',
-                description: '이메일 또는 비밀번호가 올바르지 않습니다.',
-            });
-        }
+      toast({
+          variant: 'destructive',
+          title: '로그인 실패',
+          description: '이메일 또는 비밀번호가 올바르지 않습니다.',
+      });
     }
   };
 

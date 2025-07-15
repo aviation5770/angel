@@ -14,7 +14,7 @@ import {
   SidebarTrigger,
   SidebarInset,
 } from "@/components/ui/sidebar";
-import { LogOut, LayoutDashboard, User } from "lucide-react";
+import { LogOut, LayoutDashboard } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { usePathname, useRouter } from "next/navigation";
@@ -29,17 +29,16 @@ export default function DashboardLayout({
 }) {
     const pathname = usePathname();
     const router = useRouter();
-    const [guardianInfo, setGuardianInfo] = useState({ name: '보호자', email: '' });
+    const [guardianInfo, setGuardianInfo] = useState({ name: '', email: '' });
 
     useEffect(() => {
         const storedInfo = localStorage.getItem('currentGuardian');
         if (storedInfo) {
             setGuardianInfo(JSON.parse(storedInfo));
         } else {
-            // If no info, redirect to login, as they shouldn't be here.
             router.push('/');
         }
-    }, [router]);
+    }, [router, pathname]); // pathname to re-check on navigation
 
     const handleLogout = () => {
         localStorage.removeItem('currentGuardian');
@@ -74,7 +73,7 @@ export default function DashboardLayout({
             <div className="flex items-center gap-3 p-2 rounded-md bg-sidebar-accent">
                 <Avatar>
                     <AvatarImage src="https://placehold.co/40x40.png" alt={guardianInfo.name} data-ai-hint="person user" />
-                    <AvatarFallback>{guardianInfo.name.charAt(0)}</AvatarFallback>
+                    <AvatarFallback>{guardianInfo.name ? guardianInfo.name.charAt(0) : ''}</AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col text-sm overflow-hidden">
                     <span className="font-semibold text-sidebar-foreground truncate">{guardianInfo.name}</span>
