@@ -119,7 +119,7 @@ export function GuardianDashboard() {
             alertMessage: riskResult.isCriticalSituation ? riskResult.alertMessage : undefined,
           });
 
-          const dateKey = new Date(convo.date).toLocaleDateString('ko-KR', { weekday: 'short' }).replace('.', '');
+          const dateKey = new Date(convo.date).toLocaleDateString('ko-KR', { month: '2-digit', day: '2-digit' }).replace(/\. /g, '.').replace('.', '월 ').replace(' ', '') + '일';
           if (!dailyEmotions[dateKey]) {
             dailyEmotions[dateKey] = { joy: 0, sadness: 0, neutral: 0, count: 0 };
           }
