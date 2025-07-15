@@ -50,7 +50,7 @@ export default function DashboardLayout({
         <SidebarFooter>
             <div className="flex items-center gap-3 p-2 rounded-md bg-sidebar-accent">
                 <Avatar>
-                    <AvatarImage src="https://placehold.co/40x40.png" alt="Guardian" />
+                    <AvatarImage src="https://placehold.co/40x40.png" alt="Guardian" data-ai-hint="person user" />
                     <AvatarFallback>G</AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col text-sm">
