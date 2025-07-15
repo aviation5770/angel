@@ -17,6 +17,7 @@ import { LogOut, Settings, LayoutDashboard, MessageSquare, ShieldAlert, Bot } fr
 import { Logo } from "@/components/Logo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { usePathname } from "next/navigation";
+import { Button } from "@/components/ui/button";
 
 
 export default function DashboardLayout({
