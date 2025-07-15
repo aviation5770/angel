@@ -43,15 +43,11 @@ const prompt = ai.definePrompt({
   name: 'detectRiskPrompt',
   input: {schema: DetectRiskInputSchema},
   output: {schema: DetectRiskOutputSchema},
-  prompt: `You are an AI assistant designed to detect critical situations from a conversation log. Analyze the log for topics like self-harm, health emergencies, scams, or significant behavioral changes.
+  prompt: `당신은 대화 내용에서 위험을 감지하는 AI입니다. 대화 로그에서 자해, 건강 문제, 사기 등 비정상적인 징후를 분석해주세요.
+isCriticalSituation 필드는 위험이 감지되면 true로 설정하고, 그렇지 않으면 false로 설정하세요.
+alertMessage는 반드시 한국어로 작성해야 합니다. 위험이 없다면 alertMessage는 반드시 '위험이 감지되지 않았습니다.'여야 합니다.
 
-If a critical situation is detected, set isCriticalSituation to true and generate a concise alertMessage describing the risk.
-If the conversation is normal, set isCriticalSituation to false.
-
-IMPORTANT: The alertMessage MUST be in KOREAN.
-If no risk is detected, the alertMessage MUST be exactly "위험이 감지되지 않았습니다.".
-
-Conversation Log: {{{conversationLog}}}
+대화 로그: {{{conversationLog}}}
 `,
 });
 

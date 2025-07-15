@@ -42,9 +42,9 @@ const prompt = ai.definePrompt({
   name: 'summarizeConversationPrompt',
   input: {schema: SummarizeConversationInputSchema},
   output: {schema: SummarizeConversationOutputSchema},
-  prompt: `당신은 보호자를 위해 대화를 요약하는 AI 입니다. 아래 대화 내용을 바탕으로, 대화의 핵심 주제와 어르신의 감정 상태를 파악하여 요약문을 생성해주세요. 요약문은 반드시 한국어로 작성해야 합니다.
+  prompt: `당신은 대화 내용을 요약하는 AI입니다. 주어진 대화 로그를 바탕으로, 대화의 핵심 주제와 어르신의 감정 상태를 파악하여 결과를 반드시 한국어로 요약해주세요.
 
-Conversation Log:
+대화 로그:
 {{{conversationLog}}}`,
 });
 
