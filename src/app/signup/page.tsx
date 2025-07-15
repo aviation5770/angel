@@ -3,6 +3,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import React from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,9 +14,15 @@ import { Logo } from '@/components/Logo';
 export default function GuardianSignupPage() {
   const router = useRouter();
 
-  const handleSignup = (e: React.FormEvent) => {
+  const handleSignup = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    // Mock signup logic
+    const formData = new FormData(e.currentTarget);
+    const name = formData.get('name') as string;
+    const email = formData.get('email') as string;
+
+    const guardianInfo = { name, email };
+    localStorage.setItem('guardianInfo', JSON.stringify(guardianInfo));
+    
     router.push('/dashboard');
   };
 
@@ -31,15 +38,15 @@ export default function GuardianSignupPage() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="name">성함</Label>
-              <Input id="name" type="text" placeholder="홍길동" required />
+              <Input id="name" name="name" type="text" placeholder="홍길동" required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="email">이메일</Label>
-              <Input id="email" type="email" placeholder="name@example.com" required />
+              <Input id="email" name="email" type="email" placeholder="name@example.com" required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">비밀번호</Label>
-              <Input id="password" type="password" required />
+              <Input id="password" name="password" type="password" required />
             </div>
           </CardContent>
           <CardFooter className="flex-col gap-4">

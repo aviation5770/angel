@@ -88,17 +88,27 @@ export default function ChatInterface() {
     conversationStartTimeRef.current = null;
   };
 
+  const addAiMessage = (text: string, persona = currentPersona, isInitialMessage = false) => {
+    const newAiMessage: Message = { id: Date.now() + 1, text, sender: 'ai' };
+    if (isInitialMessage) {
+      setMessages([newAiMessage]);
+    } else {
+      setMessages(prev => [...prev, newAiMessage]);
+    }
+  };
+  
   const resetChatWithPersona = (persona: Persona) => {
     saveConversation(messages);
     setMessages([]);
     addAiMessage(`안녕하세요! 당신의 ${persona.name}입니다. 오늘 어떤 이야기를 해볼까요?`, persona, true);
   };
 
+
   useEffect(() => {
-    // This effect runs once on mount to initialize the persona.
     resetChatWithPersona(currentPersona);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
 
   useEffect(() => {
     const SpeechRecognition =
@@ -120,9 +130,6 @@ export default function ChatInterface() {
       recognition.onend = () => {
         setIsListening(false);
         setInterimTranscript('');
-        if (messages.length > 1) {
-          saveConversation(messages);
-        }
       };
 
       recognition.onerror = (event: any) => {
@@ -166,18 +173,23 @@ export default function ChatInterface() {
         description: '현재 사용하시는 브라우저는 음성 인식을 지원하지 않습니다.',
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toast]);
-  
 
-  useEffect(() => {
     const cleanup = () => {
-      saveConversation(messages);
+        if (recognitionRef.current) {
+            recognitionRef.current.stop();
+        }
+        saveConversation(messages);
     };
-    return cleanup;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [messages]);
 
+    window.addEventListener('beforeunload', cleanup);
+
+    return () => {
+        window.removeEventListener('beforeunload', cleanup);
+        cleanup();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  
 
   const handlePersonaChange = (personaKey: string) => {
     const newPersona = personas[personaKey];
@@ -189,43 +201,40 @@ export default function ChatInterface() {
     if (!text.trim()) return;
 
     const newUserMessage: Message = { id: Date.now(), text, sender: 'user' };
-    const updatedMessages = [...messages, newUserMessage];
-    setMessages(updatedMessages);
+    
+    setMessages(prevMessages => {
+        const updatedMessages = [...prevMessages, newUserMessage];
         
-    setIsGeneratingResponse(true);
-    try {
-        const conversationLog = updatedMessages
-            .slice(-6)
-            .map(msg => `${msg.sender === 'ai' ? currentPersona.name : 'User'}: ${msg.text}`)
-            .join('\n');
+        // This function will run after the state has been updated.
+        (async () => {
+            setIsGeneratingResponse(true);
+            try {
+                const conversationLog = updatedMessages
+                    .slice(-6)
+                    .map(msg => `${msg.sender === 'ai' ? currentPersona.name : 'User'}: ${msg.text}`)
+                    .join('\n');
 
-        const result = await generateChatResponse({
-            personaPrompt: currentPersona.prompt,
-            conversationLog,
-            userInput: text,
-        });
-        addAiMessage(result.response);
-    } catch (error) {
-        console.error('Failed to get AI response:', error);
-        toast({
-            variant: 'destructive',
-            title: 'AI 응답 오류',
-            description: '응답을 생성하는 데 실패했습니다. 잠시 후 다시 시도해주세요.',
-        });
-        addAiMessage('죄송해요, 지금은 답변하기 어렵네요. 다른 이야기를 해볼까요?');
-    } finally {
-        setIsGeneratingResponse(false);
-    }
-  };
+                const result = await generateChatResponse({
+                    personaPrompt: currentPersona.prompt,
+                    conversationLog,
+                    userInput: text,
+                });
+                addAiMessage(result.response);
+            } catch (error) {
+                console.error('Failed to get AI response:', error);
+                toast({
+                    variant: 'destructive',
+                    title: 'AI 응답 오류',
+                    description: '응답을 생성하는 데 실패했습니다. 잠시 후 다시 시도해주세요.',
+                });
+                addAiMessage('죄송해요, 지금은 답변하기 어렵네요. 다른 이야기를 해볼까요?');
+            } finally {
+                setIsGeneratingResponse(false);
+            }
+        })();
 
-
-  const addAiMessage = (text: string, persona = currentPersona, isInitialMessage = false) => {
-    const newAiMessage: Message = { id: Date.now() + 1, text, sender: 'ai' };
-    if (isInitialMessage) {
-      setMessages([newAiMessage]);
-    } else {
-      setMessages(prev => [...prev, newAiMessage]);
-    }
+        return updatedMessages;
+    });
   };
 
   const handleToggleListening = () => {
@@ -269,8 +278,8 @@ export default function ChatInterface() {
           </DropdownMenuContent>
         </DropdownMenu>
       </header>
-      <main className="flex-1 p-4 md:p-6 flex flex-col overflow-y-auto">
-        <ScrollArea className="flex-1 -mr-4" ref={scrollAreaRef}>
+      <main className="flex-1 overflow-y-auto p-4 md:p-6">
+        <ScrollArea className="h-full" ref={scrollAreaRef}>
           <div className="space-y-6 pr-4 pb-4">
             {messages.map((message) => (
               <div
@@ -281,7 +290,7 @@ export default function ChatInterface() {
                 )}
               >
                 {message.sender === 'ai' && (
-                  <Avatar>
+                  <Avatar className="flex-shrink-0">
                     <AvatarFallback>{currentPersona.name.charAt(0)}</AvatarFallback>
                   </Avatar>
                 )}
@@ -306,7 +315,7 @@ export default function ChatInterface() {
             )}
             {isGeneratingResponse && (
               <div className="flex items-start gap-3 justify-start">
-                <Avatar>
+                <Avatar className="flex-shrink-0">
                   <AvatarFallback>{currentPersona.name.charAt(0)}</AvatarFallback>
                 </Avatar>
                 <div className="max-w-xs rounded-2xl p-3 md:p-4 text-base md:text-lg bg-background rounded-bl-none shadow">
@@ -321,7 +330,7 @@ export default function ChatInterface() {
         </ScrollArea>
       </main>
       <footer className="flex flex-col items-center justify-center gap-4 border-t bg-background/50 p-4 backdrop-blur-sm shrink-0">
-        <p className="text-muted-foreground text-lg text-center">
+        <p className="text-muted-foreground text-lg text-center h-6">
           {isListening
             ? '듣고 있어요...'
             : isGeneratingResponse

@@ -14,11 +14,12 @@ import {
   SidebarTrigger,
   SidebarInset,
 } from "@/components/ui/sidebar";
-import { LogOut, LayoutDashboard } from "lucide-react";
+import { LogOut, LayoutDashboard, User } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import React, { useEffect, useState } from "react";
 
 
 export default function DashboardLayout({
@@ -28,9 +29,17 @@ export default function DashboardLayout({
 }) {
     const pathname = usePathname();
     const router = useRouter();
+    const [guardianInfo, setGuardianInfo] = useState({ name: '보호자', email: '' });
+
+    useEffect(() => {
+        const storedInfo = localStorage.getItem('guardianInfo');
+        if (storedInfo) {
+            setGuardianInfo(JSON.parse(storedInfo));
+        }
+    }, []);
 
     const handleLogout = () => {
-        // In a real app, you'd also clear auth tokens, etc.
+        localStorage.removeItem('guardianInfo');
         router.push('/');
     };
 
@@ -58,14 +67,14 @@ export default function DashboardLayout({
         <SidebarFooter>
             <div className="flex items-center gap-3 p-2 rounded-md bg-sidebar-accent">
                 <Avatar>
-                    <AvatarImage src="https://placehold.co/40x40.png" alt="홍길동" data-ai-hint="person user" />
-                    <AvatarFallback>홍</AvatarFallback>
+                    <AvatarImage src="https://placehold.co/40x40.png" alt={guardianInfo.name} data-ai-hint="person user" />
+                    <AvatarFallback>{guardianInfo.name.charAt(0)}</AvatarFallback>
                 </Avatar>
-                <div className="flex flex-col text-sm">
-                    <span className="font-semibold text-sidebar-foreground">홍길동</span>
-                    <span className="text-muted-foreground">hong.gildong@example.com</span>
+                <div className="flex flex-col text-sm overflow-hidden">
+                    <span className="font-semibold text-sidebar-foreground truncate">{guardianInfo.name}</span>
+                    <span className="text-muted-foreground truncate">{guardianInfo.email}</span>
                 </div>
-                <Button variant="ghost" size="icon" className="ml-auto" onClick={handleLogout} aria-label="로그아웃">
+                <Button variant="ghost" size="icon" className="ml-auto flex-shrink-0" onClick={handleLogout} aria-label="로그아웃">
                     <LogOut />
                 </Button>
             </div>

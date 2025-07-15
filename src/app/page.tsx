@@ -3,6 +3,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import React from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,7 +16,15 @@ export default function GuardianLoginPage() {
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    // Mock login logic
+    // In a real app, you would validate credentials.
+    // Here, we just ensure some user data exists for the dashboard to display.
+    if (!localStorage.getItem('guardianInfo')) {
+        const dummyUser = {
+            name: '홍길동',
+            email: 'hong.gildong@example.com'
+        };
+        localStorage.setItem('guardianInfo', JSON.stringify(dummyUser));
+    }
     router.push('/dashboard');
   };
 
@@ -31,11 +40,11 @@ export default function GuardianLoginPage() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">이메일</Label>
-              <Input id="email" type="email" placeholder="name@example.com" required />
+              <Input id="email" type="email" placeholder="name@example.com" required defaultValue="hong.gildong@example.com"/>
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">비밀번호</Label>
-              <Input id="password" type="password" required />
+              <Input id="password" type="password" required defaultValue="password"/>
             </div>
           </CardContent>
           <CardFooter className="flex-col gap-4">
