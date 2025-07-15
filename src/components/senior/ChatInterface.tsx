@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -21,6 +22,7 @@ import {
 declare global {
   interface Window {
     webkitSpeechRecognition: any;
+    SpeechRecognition: any;
   }
 }
 
@@ -64,6 +66,29 @@ export default function ChatInterface() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
   const { toast } = useToast();
+  const conversationStartTimeRef = useRef<string | null>(null);
+
+  const saveConversation = (messagesToSave: Message[]) => {
+    if (!conversationStartTimeRef.current || messagesToSave.length <= 1) return; // Don't save empty/initial conversations
+
+    const conversationLog = messagesToSave
+      .map(
+        (msg) =>
+          `${msg.sender === 'ai' ? currentPersona.name : 'User'}: ${msg.text}`
+      )
+      .join('\n');
+    
+    const newConversation = {
+      date: conversationStartTimeRef.current,
+      log: conversationLog,
+    };
+
+    const history = JSON.parse(localStorage.getItem('chatHistory') || '[]');
+    history.push(newConversation);
+    localStorage.setItem('chatHistory', JSON.stringify(history));
+
+    conversationStartTimeRef.current = null; // Reset for next conversation
+  };
 
   useEffect(() => {
     const SpeechRecognition =
@@ -77,21 +102,30 @@ export default function ChatInterface() {
       recognition.onstart = () => {
         setIsListening(true);
         setInterimTranscript('');
+        if (!conversationStartTimeRef.current) {
+          conversationStartTimeRef.current = new Date().toISOString();
+        }
       };
 
       recognition.onend = () => {
         setIsListening(false);
         setInterimTranscript('');
+        // Save conversation when listening stops and there are messages
+        if (messages.length > 1) {
+          saveConversation(messages);
+        }
       };
 
       recognition.onerror = (event: any) => {
         console.error('Speech recognition error:', event.error);
-        toast({
-          variant: 'destructive',
-          title: '음성 인식 오류',
-          description:
-            '마이크를 인식하는 데 문제가 발생했습니다. 브라우저 설정을 확인해주세요.',
-        });
+        if (event.error !== 'no-speech') {
+            toast({
+              variant: 'destructive',
+              title: '음성 인식 오류',
+              description:
+                '마이크를 인식하는 데 문제가 발생했습니다. 브라우저 설정을 확인해주세요.',
+            });
+        }
         setIsListening(false);
       };
 
@@ -128,9 +162,19 @@ export default function ChatInterface() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    // Save conversation when the component unmounts
+    return () => {
+      saveConversation(messages);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages]);
+
+
   const resetChatWithPersona = (persona: Persona) => {
+    saveConversation(messages); // Save previous conversation before resetting
     setMessages([]);
-    addAiMessage(`안녕하세요! 당신의 ${persona.name}입니다. 오늘 어떤 이야기를 해볼까요?`, persona);
+    addAiMessage(`안녕하세요! 당신의 ${persona.name}입니다. 오늘 어떤 이야기를 해볼까요?`, persona, true);
   }
 
   const handlePersonaChange = (personaKey: string) => {
@@ -142,51 +186,64 @@ export default function ChatInterface() {
   const addUserMessageAndGetResponse = async (text: string) => {
     if (!text.trim()) return;
 
-    const newUserMessage: Message = { id: Date.now(), text, sender: 'user' };
-    setMessages((prev) => [...prev, newUserMessage]);
+    setMessages((prev) => {
+      const newUserMessage: Message = { id: Date.now(), text, sender: 'user' };
+      return [...prev, newUserMessage];
+    });
+
     setIsGeneratingResponse(true);
 
-    try {
-      const conversationLog = [...messages, newUserMessage]
-        .slice(-6) // Get last 6 messages for context
-        .map(
-          (msg) =>
-            `${msg.sender === 'ai' ? currentPersona.name : 'User'}: ${msg.text}`
-        )
-        .join('\n');
+    // We need to use a function form of setMessages to get the latest state
+    setMessages(prevMessages => {
+        const conversationLog = prevMessages
+          .slice(-6) // Get last 6 messages for context
+          .map(
+            (msg) =>
+              `${msg.sender === 'ai' ? currentPersona.name : 'User'}: ${msg.text}`
+          )
+          .join('\n');
+        
+        generateChatResponse({
+          personaPrompt: currentPersona.prompt,
+          conversationLog,
+          userInput: text,
+        }).then(result => {
+          addAiMessage(result.response);
+        }).catch(error => {
+          console.error('Failed to get AI response:', error);
+          toast({
+            variant: 'destructive',
+            title: 'AI 응답 오류',
+            description: '응답을 생성하는 데 실패했습니다. 잠시 후 다시 시도해주세요.',
+          });
+          addAiMessage('죄송해요, 지금은 답변하기 어렵네요. 다른 이야기를 해볼까요?');
+        }).finally(() => {
+          setIsGeneratingResponse(false);
+        });
 
-      const result = await generateChatResponse({
-        personaPrompt: currentPersona.prompt,
-        conversationLog,
-        userInput: text,
-      });
-
-      addAiMessage(result.response);
-    } catch (error) {
-      console.error('Failed to get AI response:', error);
-      toast({
-        variant: 'destructive',
-        title: 'AI 응답 오류',
-        description: '응답을 생성하는 데 실패했습니다. 잠시 후 다시 시도해주세요.',
-      });
-      // Add a generic fallback response
-      addAiMessage(
-        '죄송해요, 지금은 답변하기 어렵네요. 다른 이야기를 해볼까요?'
-      );
-    } finally {
-      setIsGeneratingResponse(false);
-    }
+        return prevMessages; // Return the state as it was, the update happens in the async callback
+    });
   };
 
-  const addAiMessage = (text: string, persona = currentPersona) => {
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: Date.now() + 1,
-        text,
-        sender: 'ai',
-      },
-    ]);
+  const addAiMessage = (text: string, persona = currentPersona, isInitialMessage = false) => {
+    setMessages((prev) => {
+      // Don't add if it's the initial message for an empty chat.
+      if (isInitialMessage && prev.length === 0) {
+         return [{
+          id: Date.now() + 1,
+          text,
+          sender: 'ai',
+        }];
+      }
+      return [
+        ...prev,
+        {
+          id: Date.now() + 1,
+          text,
+          sender: 'ai',
+        },
+      ];
+    });
   };
 
   const handleToggleListening = () => {
