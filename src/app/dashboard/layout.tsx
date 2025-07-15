@@ -58,12 +58,12 @@ export default function DashboardLayout({
         <SidebarFooter>
             <div className="flex items-center gap-3 p-2 rounded-md bg-sidebar-accent">
                 <Avatar>
-                    <AvatarImage src="https://placehold.co/40x40.png" alt="보호자" data-ai-hint="person user" />
-                    <AvatarFallback>보</AvatarFallback>
+                    <AvatarImage src="https://placehold.co/40x40.png" alt="홍길동" data-ai-hint="person user" />
+                    <AvatarFallback>홍</AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col text-sm">
-                    <span className="font-semibold text-sidebar-foreground">보호자</span>
-                    <span className="text-muted-foreground">guardian@email.com</span>
+                    <span className="font-semibold text-sidebar-foreground">홍길동</span>
+                    <span className="text-muted-foreground">hong.gildong@example.com</span>
                 </div>
                 <Button variant="ghost" size="icon" className="ml-auto" onClick={handleLogout} aria-label="로그아웃">
                     <LogOut />
