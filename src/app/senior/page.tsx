@@ -21,7 +21,7 @@ export default function SeniorLinkPage() {
     e.preventDefault();
     const guardianCode = localStorage.getItem('guardianConnectionCode');
 
-    if (code === guardianCode && guardianCode) {
+    if (guardianCode && code === guardianCode) {
       localStorage.setItem('isSeniorConnected', 'true');
       router.push('/senior/chat');
     } else {
