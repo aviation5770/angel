@@ -19,16 +19,34 @@ export default function SeniorLinkPage() {
 
   const handleConnect = (e: React.FormEvent) => {
     e.preventDefault();
-    const guardianCode = localStorage.getItem('guardianConnectionCode');
+    const allGuardianDataStr = localStorage.getItem('guardianData');
+    if (allGuardianDataStr) {
+      const allGuardianData = JSON.parse(allGuardianDataStr);
+      let foundGuardianEmail: string | null = null;
+      
+      for (const email in allGuardianData) {
+        if (allGuardianData[email].connectionCode === code) {
+          foundGuardianEmail = email;
+          break;
+        }
+      }
 
-    if (guardianCode && code === guardianCode) {
-      localStorage.setItem('isSeniorConnected', 'true');
-      router.push('/senior/chat');
+      if (foundGuardianEmail) {
+        localStorage.setItem('isSeniorConnected', 'true');
+        localStorage.setItem('linkedGuardianEmail', foundGuardianEmail);
+        router.push('/senior/chat');
+      } else {
+        toast({
+          variant: 'destructive',
+          title: '연결 실패',
+          description: '보호자 코드가 올바르지 않습니다. 다시 확인해주세요.',
+        });
+      }
     } else {
-      toast({
+       toast({
         variant: 'destructive',
         title: '연결 실패',
-        description: '보호자 코드가 올바르지 않습니다. 다시 확인해주세요.',
+        description: '보호자 코드를 찾을 수 없습니다. 보호자가 먼저 로그인해야 합니다.',
       });
     }
   };
@@ -77,3 +95,5 @@ export default function SeniorLinkPage() {
     </div>
   );
 }
+
+    

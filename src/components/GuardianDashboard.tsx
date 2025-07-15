@@ -81,14 +81,25 @@ export function GuardianDashboard() {
   const { toast } = useToast();
 
   useEffect(() => {
-    // Generate or retrieve connection code
-    let code = localStorage.getItem('guardianConnectionCode');
-    if (!code) {
-      code = `${Math.floor(100 + Math.random() * 900)}-${Math.floor(100 + Math.random() * 900)}`;
-      localStorage.setItem('guardianConnectionCode', code);
-    }
-    setConnectionCode(code);
+    // Generate or retrieve connection code based on the current guardian
+    const currentGuardianStr = localStorage.getItem('currentGuardian');
+    if (currentGuardianStr) {
+      const currentGuardian = JSON.parse(currentGuardianStr);
+      let allGuardianData = JSON.parse(localStorage.getItem('guardianData') || '{}');
+      
+      let guardianData = allGuardianData[currentGuardian.email];
+      if (!guardianData) {
+        guardianData = {};
+      }
 
+      if (!guardianData.connectionCode) {
+        guardianData.connectionCode = `${Math.floor(100 + Math.random() * 900)}-${Math.floor(100 + Math.random() * 900)}`;
+        allGuardianData[currentGuardian.email] = guardianData;
+        localStorage.setItem('guardianData', JSON.stringify(allGuardianData));
+      }
+      setConnectionCode(guardianData.connectionCode);
+    }
+    
     async function loadAndProcessConversations() {
       setIsLoading(true);
       const storedData = localStorage.getItem('chatHistory');

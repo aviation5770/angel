@@ -35,7 +35,7 @@ interface Persona {
   prompt: string;
 }
 
-const personas: Record<string, Persona> = {
+const defaultPersonas: Record<string, Persona> = {
   granddaughter: {
     name: '손녀',
     prompt:
@@ -58,13 +58,31 @@ export default function ChatInterface() {
   const [isGeneratingResponse, setIsGeneratingResponse] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [interimTranscript, setInterimTranscript] = useState('');
-  const [currentPersona, setCurrentPersona] = useState<Persona>(
-    personas.granddaughter
-  );
+  const [currentPersona, setCurrentPersona] = useState<Persona>(defaultPersonas.granddaughter);
+  const [availablePersonas, setAvailablePersonas] = useState<Record<string, Persona>>(defaultPersonas);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
   const { toast } = useToast();
   const conversationStartTimeRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    // Load persona from linked guardian
+    const linkedGuardianEmail = localStorage.getItem('linkedGuardianEmail');
+    const allGuardianDataStr = localStorage.getItem('guardianData');
+    if (linkedGuardianEmail && allGuardianDataStr) {
+      const allGuardianData = JSON.parse(allGuardianDataStr);
+      const guardianData = allGuardianData[linkedGuardianEmail];
+      if (guardianData && guardianData.personaPrompt) {
+        const customPersona: Persona = {
+          name: guardianData.personaName || 'AI 친구',
+          prompt: guardianData.personaPrompt,
+        };
+        setAvailablePersonas({ custom: customPersona, ...defaultPersonas });
+        setCurrentPersona(customPersona);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const saveConversation = (messagesToSave: Message[]) => {
     if (!conversationStartTimeRef.current || messagesToSave.length <= 1) return;
@@ -100,15 +118,14 @@ export default function ChatInterface() {
   const resetChatWithPersona = (persona: Persona) => {
     saveConversation(messages);
     setMessages([]);
+    setCurrentPersona(persona);
     addAiMessage(`안녕하세요! 당신의 ${persona.name}입니다. 오늘 어떤 이야기를 해볼까요?`, persona, true);
   };
-
 
   useEffect(() => {
     resetChatWithPersona(currentPersona);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
 
   useEffect(() => {
     const SpeechRecognition =
@@ -190,10 +207,8 @@ export default function ChatInterface() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   
-
   const handlePersonaChange = (personaKey: string) => {
-    const newPersona = personas[personaKey];
-    setCurrentPersona(newPersona);
+    const newPersona = availablePersonas[personaKey];
     resetChatWithPersona(newPersona);
   };
 
@@ -202,39 +217,32 @@ export default function ChatInterface() {
 
     const newUserMessage: Message = { id: Date.now(), text, sender: 'user' };
     
-    setMessages(prevMessages => {
-        const updatedMessages = [...prevMessages, newUserMessage];
-        
-        // This function will run after the state has been updated.
-        (async () => {
-            setIsGeneratingResponse(true);
-            try {
-                const conversationLog = updatedMessages
-                    .slice(-6)
-                    .map(msg => `${msg.sender === 'ai' ? currentPersona.name : 'User'}: ${msg.text}`)
-                    .join('\n');
+    setMessages(prevMessages => [...prevMessages, newUserMessage]);
+    
+    setIsGeneratingResponse(true);
+    try {
+        const conversationLog = [...messages, newUserMessage]
+            .slice(-6)
+            .map(msg => `${msg.sender === 'ai' ? currentPersona.name : 'User'}: ${msg.text}`)
+            .join('\n');
 
-                const result = await generateChatResponse({
-                    personaPrompt: currentPersona.prompt,
-                    conversationLog,
-                    userInput: text,
-                });
-                addAiMessage(result.response);
-            } catch (error) {
-                console.error('Failed to get AI response:', error);
-                toast({
-                    variant: 'destructive',
-                    title: 'AI 응답 오류',
-                    description: '응답을 생성하는 데 실패했습니다. 잠시 후 다시 시도해주세요.',
-                });
-                addAiMessage('죄송해요, 지금은 답변하기 어렵네요. 다른 이야기를 해볼까요?');
-            } finally {
-                setIsGeneratingResponse(false);
-            }
-        })();
-
-        return updatedMessages;
-    });
+        const result = await generateChatResponse({
+            personaPrompt: currentPersona.prompt,
+            conversationLog,
+            userInput: text,
+        });
+        addAiMessage(result.response);
+    } catch (error) {
+        console.error('Failed to get AI response:', error);
+        toast({
+            variant: 'destructive',
+            title: 'AI 응답 오류',
+            description: '응답을 생성하는 데 실패했습니다. 잠시 후 다시 시도해주세요.',
+        });
+        addAiMessage('죄송해요, 지금은 답변하기 어렵네요. 다른 이야기를 해볼까요?');
+    } finally {
+        setIsGeneratingResponse(false);
+    }
   };
 
   const handleToggleListening = () => {
@@ -270,7 +278,7 @@ export default function ChatInterface() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent>
-            {Object.entries(personas).map(([key, persona]) => (
+            {Object.entries(availablePersonas).map(([key, persona]) => (
               <DropdownMenuItem key={key} onClick={() => handlePersonaChange(key)}>
                 {persona.name}
               </DropdownMenuItem>
@@ -361,3 +369,5 @@ export default function ChatInterface() {
     </div>
   );
 }
+
+    
