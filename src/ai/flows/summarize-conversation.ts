@@ -42,11 +42,7 @@ const prompt = ai.definePrompt({
   name: 'summarizeConversationPrompt',
   input: {schema: SummarizeConversationInputSchema},
   output: {schema: SummarizeConversationOutputSchema},
-  prompt: `You are an AI assistant specialized in summarizing conversations for caregivers.
-  
-Your task is to provide a concise summary of the conversation log provided below.
-The summary MUST be written in KOREAN.
-The summary should highlight the key topics discussed and the overall emotional state of the senior.
+  prompt: `당신은 보호자를 위해 대화를 요약하는 AI 입니다. 아래 대화 내용을 바탕으로, 대화의 핵심 주제와 어르신의 감정 상태를 파악하여 요약문을 생성해주세요. 요약문은 반드시 한국어로 작성해야 합니다.
 
 Conversation Log:
 {{{conversationLog}}}`,
