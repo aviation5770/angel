@@ -37,39 +37,39 @@ import {
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 
 const emotionChartData = [
-  { date: 'Mon', joy: 5, sadness: 1, neutral: 4 },
-  { date: 'Tue', joy: 6, sadness: 2, neutral: 2 },
-  { date: 'Wed', joy: 8, sadness: 1, neutral: 1 },
-  { date: 'Thu', joy: 7, sadness: 1, neutral: 2 },
-  { date: 'Fri', joy: 9, sadness: 0, neutral: 1 },
-  { date: 'Sat', joy: 7, sadness: 2, neutral: 1 },
-  { date: 'Sun', joy: 6, sadness: 1, neutral: 3 },
+  { date: '월', joy: 5, sadness: 1, neutral: 4 },
+  { date: '화', joy: 6, sadness: 2, neutral: 2 },
+  { date: '수', joy: 8, sadness: 1, neutral: 1 },
+  { date: '목', joy: 7, sadness: 1, neutral: 2 },
+  { date: '금', joy: 9, sadness: 0, neutral: 1 },
+  { date: '토', joy: 7, sadness: 2, neutral: 1 },
+  { date: '일', joy: 6, sadness: 1, neutral: 3 },
 ];
 
 const chartConfig = {
-  joy: { label: 'Joy', color: 'hsl(var(--chart-2))' },
-  sadness: { label: 'Sadness', color: 'hsl(var(--chart-1))' },
-  neutral: { label: 'Neutral', color: 'hsl(var(--muted))' },
+  joy: { label: '기쁨', color: 'hsl(var(--chart-2))' },
+  sadness: { label: '슬픔', color: 'hsl(var(--chart-1))' },
+  neutral: { label: '중립', color: 'hsl(var(--muted))' },
 };
 
 const conversations = [
   {
     id: 1,
     date: '2024-07-21',
-    summary: "Talked about gardening and grandchildren. Seemed happy and engaged.",
-    risk: 'Low',
+    summary: "정원 가꾸기와 손주들에 대해 이야기했습니다. 행복하고 활기차 보였습니다.",
+    risk: '낮음',
   },
   {
     id: 2,
     date: '2024-07-20',
-    summary: "Mentioned feeling a bit lonely in the evening. Watched a movie.",
-    risk: 'Low',
+    summary: "저녁에 약간 외롭다고 언급했습니다. 영화를 봤습니다.",
+    risk: '낮음',
   },
   {
     id: 3,
     date: '2024-07-19',
-    summary: "Seemed confused about medication time. Mentioned a scam phone call.",
-    risk: 'High',
+    summary: "약 복용 시간에 대해 혼란스러워 보였습니다. 스캠 전화를 언급했습니다.",
+    risk: '높음',
   },
 ];
 
@@ -77,45 +77,44 @@ export function GuardianDashboard() {
   return (
     <div className="flex flex-col gap-8">
        <div>
-            <h1 className="text-3xl font-bold font-headline">Dashboard</h1>
-            <p className="text-muted-foreground">Welcome! Here is the latest summary for your loved one.</p>
+            <h1 className="text-3xl font-bold font-headline">대시보드</h1>
+            <p className="text-muted-foreground">안녕하세요! 부모님의 최근 소식입니다.</p>
         </div>
       <Tabs defaultValue="overview" className="w-full">
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="overview">
-            <BarChart2 className="mr-2 h-4 w-4" /> Overview
+            <BarChart2 className="mr-2 h-4 w-4" /> 개요
           </TabsTrigger>
           <TabsTrigger value="conversations">
-            <MessageSquare className="mr-2 h-4 w-4" /> Conversations
+            <MessageSquare className="mr-2 h-4 w-4" /> 대화 기록
           </TabsTrigger>
           <TabsTrigger value="persona">
-            <Bot className="mr-2 h-4 w-4" /> AI Persona
+            <Bot className="mr-2 h-4 w-4" /> AI 페르소나
           </TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="mt-6 space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Risk Alerts</CardTitle>
+              <CardTitle>위험 알림</CardTitle>
               <CardDescription>
-                Immediate notifications about potential risks or unusual
-                behavior.
+                잠재적 위험이나 특이 행동에 대한 즉각적인 알림입니다.
               </CardDescription>
             </CardHeader>
             <CardContent>
               <Alert variant="destructive">
                 <AlertCircle className="h-4 w-4" />
-                <AlertTitle>High Risk Detected</AlertTitle>
+                <AlertTitle>높은 위험 감지됨</AlertTitle>
                 <AlertDescription>
-                  Conversation on 2024-07-19 mentioned a potential scam call. We recommend checking in immediately.
+                  2024-07-19 대화에서 잠재적인 스캠 전화가 언급되었습니다. 즉시 확인하는 것을 권장합니다.
                 </AlertDescription>
               </Alert>
             </CardContent>
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>Weekly Emotional Summary</CardTitle>
+              <CardTitle>주간 감정 요약</CardTitle>
               <CardDescription>
-                An overview of emotional states based on conversations.
+                대화를 기반으로 한 감정 상태 개요입니다.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -142,18 +141,18 @@ export function GuardianDashboard() {
         <TabsContent value="conversations" className="mt-6">
           <Card>
             <CardHeader>
-              <CardTitle>Conversation Logs</CardTitle>
+              <CardTitle>대화 기록</CardTitle>
               <CardDescription>
-                Review summaries of recent conversations.
+                최근 대화 요약을 검토합니다.
               </CardDescription>
             </CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Summary</TableHead>
-                    <TableHead className="text-right">Risk Level</TableHead>
+                    <TableHead>날짜</TableHead>
+                    <TableHead>요약</TableHead>
+                    <TableHead className="text-right">위험 수준</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -164,7 +163,7 @@ export function GuardianDashboard() {
                       <TableCell className="text-right">
                         <Badge
                           variant={
-                            convo.risk === 'High'
+                            convo.risk === '높음'
                               ? 'destructive'
                               : 'secondary'
                           }

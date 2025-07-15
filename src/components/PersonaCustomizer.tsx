@@ -35,11 +35,11 @@ import { useToast } from '@/hooks/use-toast';
 import React from 'react';
 
 const personaSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters.'),
-  age: z.coerce.number().min(18, 'Age must be at least 18.'),
-  relationship: z.string().min(2, 'Relationship is required.'),
-  interests: z.string().min(5, 'Please list some interests.'),
-  personality: z.string().min(10, 'Personality description is too short.'),
+  name: z.string().min(1, '이름은 최소 1자 이상이어야 합니다.'),
+  age: z.coerce.number().min(18, '나이는 18세 이상이어야 합니다.'),
+  relationship: z.string().min(2, '관계는 필수 항목입니다.'),
+  interests: z.string().min(2, '관심사를 하나 이상 입력해주세요.'),
+  personality: z.string().min(5, '성격 설명이 너무 짧습니다.'),
   communicationStyle: z.string(),
 });
 
@@ -52,11 +52,11 @@ export function PersonaCustomizer() {
   const form = useForm<PersonaFormValues>({
     resolver: zodResolver(personaSchema),
     defaultValues: {
-      name: 'Jamie',
+      name: '지혜',
       age: 28,
-      relationship: 'Grandchild',
-      interests: 'Gardening, classic movies, reading',
-      personality: 'Warm, patient, and a good listener with a sense of humor.',
+      relationship: '손녀',
+      interests: '정원 가꾸기, 클래식 영화, 독서',
+      personality: '따뜻하고 인내심이 많으며 유머 감각이 있는 좋은 경청자.',
       communicationStyle: 'Informal',
     },
   });
@@ -65,17 +65,17 @@ export function PersonaCustomizer() {
     setIsGenerating(true);
     try {
       const result = await generatePersonaPrompt(data);
-      console.log('Generated Persona Prompt:', result.personaPrompt);
+      console.log('생성된 페르소나 프롬프트:', result.personaPrompt);
       toast({
-        title: 'Persona Updated!',
-        description: 'The AI companion has been updated with the new persona.',
+        title: '페르소나 업데이트 완료!',
+        description: 'AI 동반자가 새로운 페르소나로 업데이트되었습니다.',
       });
     } catch (error) {
-      console.error('Failed to generate persona:', error);
+      console.error('페르소나 생성 실패:', error);
       toast({
         variant: 'destructive',
-        title: 'Error',
-        description: 'Could not update the AI persona. Please try again.',
+        title: '오류',
+        description: 'AI 페르소나를 업데이트할 수 없습니다. 다시 시도해주세요.',
       });
     } finally {
         setIsGenerating(false);
@@ -85,10 +85,9 @@ export function PersonaCustomizer() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>AI Persona Customization</CardTitle>
+        <CardTitle>AI 페르소나 맞춤 설정</CardTitle>
         <CardDescription>
-          Shape the AI&apos;s personality to be a familiar and comforting
-          companion.
+          AI의 성격을 친숙하고 편안한 동반자로 만들어보세요.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -100,9 +99,9 @@ export function PersonaCustomizer() {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Persona Name</FormLabel>
+                    <FormLabel>페르소나 이름</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g., Alex" {...field} />
+                      <Input placeholder="예: 알렉스" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -113,9 +112,9 @@ export function PersonaCustomizer() {
                 name="age"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Persona Age</FormLabel>
+                    <FormLabel>페르소나 나이</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="e.g., 25" {...field} />
+                      <Input type="number" placeholder="예: 25" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -127,9 +126,9 @@ export function PersonaCustomizer() {
               name="relationship"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Relationship to Senior</FormLabel>
+                  <FormLabel>어르신과의 관계</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g., Friend, Grandchild" {...field} />
+                    <Input placeholder="예: 친구, 손주" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -140,12 +139,12 @@ export function PersonaCustomizer() {
               name="interests"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Interests</FormLabel>
+                  <FormLabel>관심사</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g., Knitting, old music, cats" {...field} />
+                    <Input placeholder="예: 뜨개질, 옛날 노래, 고양이" {...field} />
                   </FormControl>
                   <FormDescription>
-                    List some topics the AI can talk about.
+                    AI가 대화할 수 있는 주제를 나열해주세요.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -156,10 +155,10 @@ export function PersonaCustomizer() {
               name="personality"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Personality Traits</FormLabel>
+                  <FormLabel>성격 특성</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="Describe the persona's personality. e.g., Cheerful, patient, and empathetic."
+                      placeholder="페르소나의 성격을 설명해주세요. 예: 활기차고, 인내심이 많으며, 공감 능력이 뛰어남."
                       {...field}
                     />
                   </FormControl>
@@ -172,21 +171,21 @@ export function PersonaCustomizer() {
               name="communicationStyle"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Communication Style</FormLabel>
+                  <FormLabel>대화 스타일</FormLabel>
                   <Select
                     onValueChange={field.onChange}
                     defaultValue={field.value}
                   >
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select a communication style" />
+                        <SelectValue placeholder="대화 스타일 선택" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="Formal">Formal</SelectItem>
-                      <SelectItem value="Informal">Informal</SelectItem>
-                      <SelectItem value="Friendly">Friendly</SelectItem>
-                      <SelectItem value="Respectful">Respectful</SelectItem>
+                      <SelectItem value="Formal">격식체</SelectItem>
+                      <SelectItem value="Informal">비격식체</SelectItem>
+                      <SelectItem value="Friendly">다정하게</SelectItem>
+                      <SelectItem value="Respectful">존중하는</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -194,7 +193,7 @@ export function PersonaCustomizer() {
               )}
             />
             <Button type="submit" disabled={isGenerating}>
-              {isGenerating ? "Generating..." : "Generate & Save Persona"}
+              {isGenerating ? "생성 중..." : "페르소나 생성 및 저장"}
             </Button>
           </form>
         </Form>

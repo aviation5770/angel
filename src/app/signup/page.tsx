@@ -23,30 +23,30 @@ export default function GuardianSignupPage() {
       <Card className="w-full max-w-md shadow-lg">
         <CardHeader className="items-center text-center">
           <Logo className="mb-4" />
-          <CardTitle className="text-2xl font-bold font-headline">Create Guardian Account</CardTitle>
-          <CardDescription>Enter your details below to get started.</CardDescription>
+          <CardTitle className="text-2xl font-bold font-headline">보호자 계정 생성</CardTitle>
+          <CardDescription>시작하려면 아래에 정보를 입력하세요.</CardDescription>
         </CardHeader>
         <form onSubmit={handleSignup}>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Full Name</Label>
-              <Input id="name" type="text" placeholder="John Doe" required />
+              <Label htmlFor="name">성함</Label>
+              <Input id="name" type="text" placeholder="홍길동" required />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">이메일</Label>
               <Input id="email" type="email" placeholder="name@example.com" required />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">비밀번호</Label>
               <Input id="password" type="password" required />
             </div>
           </CardContent>
           <CardFooter className="flex-col gap-4">
-            <Button type="submit" className="w-full">Create Account</Button>
+            <Button type="submit" className="w-full">계정 생성</Button>
             <div className="text-center text-sm text-muted-foreground">
-              Already have an account?{' '}
+              이미 계정이 있으신가요?{' '}
               <Link href="/" className="font-medium text-primary underline-offset-4 hover:underline">
-                Login
+                로그인
               </Link>
             </div>
           </CardFooter>

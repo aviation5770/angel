@@ -41,7 +41,7 @@ export default function DashboardLayout({
               <SidebarMenuButton asChild isActive={pathname === '/dashboard'}>
                 <Link href="/dashboard">
                   <LayoutDashboard />
-                  Dashboard
+                  대시보드
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -50,11 +50,11 @@ export default function DashboardLayout({
         <SidebarFooter>
             <div className="flex items-center gap-3 p-2 rounded-md bg-sidebar-accent">
                 <Avatar>
-                    <AvatarImage src="https://placehold.co/40x40.png" alt="Guardian" data-ai-hint="person user" />
-                    <AvatarFallback>G</AvatarFallback>
+                    <AvatarImage src="https://placehold.co/40x40.png" alt="보호자" data-ai-hint="person user" />
+                    <AvatarFallback>보</AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col text-sm">
-                    <span className="font-semibold text-sidebar-foreground">Guardian User</span>
+                    <span className="font-semibold text-sidebar-foreground">보호자</span>
                     <span className="text-muted-foreground">guardian@email.com</span>
                 </div>
                 <Button variant="ghost" size="icon" className="ml-auto">

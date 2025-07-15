@@ -25,31 +25,31 @@ export default function SeniorLinkPage() {
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
             <HeartHandshake className="h-10 w-10" />
           </div>
-          <CardTitle className="text-3xl font-bold font-headline">Connect with your Guardian</CardTitle>
-          <CardDescription className="text-lg">Please enter the code from your guardian&apos;s app to get started.</CardDescription>
+          <CardTitle className="text-3xl font-bold font-headline">보호자와 연결하기</CardTitle>
+          <CardDescription className="text-lg">보호자 앱의 코드를 입력하여 시작하세요.</CardDescription>
         </CardHeader>
         <form onSubmit={handleConnect}>
           <CardContent className="space-y-6">
             <div className="space-y-2 text-left">
-              <Label htmlFor="code" className="text-base">Guardian Code</Label>
+              <Label htmlFor="code" className="text-base">보호자 코드</Label>
               <Input
                 id="code"
                 type="text"
-                placeholder="e.g. 123-456"
+                placeholder="예: 123-456"
                 className="h-14 text-center text-2xl tracking-widest"
                 required
               />
             </div>
             <Button type="submit" size="lg" className="h-14 w-full text-xl">
-              Connect
+              연결하기
             </Button>
           </CardContent>
         </form>
         <CardContent>
             <div className="text-center text-sm text-muted-foreground mt-4">
-              Are you a guardian?{' '}
+              보호자이신가요?{' '}
               <Link href="/" className="font-medium text-primary underline-offset-4 hover:underline">
-                Login here
+                여기서 로그인하세요
               </Link>
             </div>
         </CardContent>
