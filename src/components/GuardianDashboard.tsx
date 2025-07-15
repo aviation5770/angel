@@ -149,7 +149,6 @@ export function GuardianDashboard() {
           return;
       }
       
-      // Only load conversations if a senior is connected to this guardian
       const linkedGuardianEmail = localStorage.getItem('linkedGuardianEmail');
       if (linkedGuardianEmail !== guardianEmail) {
           setIsLoading(false);
@@ -159,15 +158,14 @@ export function GuardianDashboard() {
       setIsLoading(true);
       const rawChatHistory: StoredConversation[] = JSON.parse(localStorage.getItem('chatHistory') || '[]');
       const processedDataKey = `processedConversations_${guardianEmail}`;
-      const previouslyProcessed: ProcessedConversation[] = JSON.parse(localStorage.getItem(processedDataKey) || '[]');
       
-      const processedIds = new Set(previouslyProcessed.map(c => c.id));
-      const newConversations = rawChatHistory.filter(c => !processedIds.has(c.date));
+      // *** CHANGE: Always clear previously processed data to force re-generation in Korean ***
+      localStorage.removeItem(processedDataKey); 
+      
+      let processedConversations: ProcessedConversation[] = [];
 
-      let updatedProcessedConversations = [...previouslyProcessed];
-
-      if (newConversations.length > 0) {
-        for (const convo of newConversations) {
+      if (rawChatHistory.length > 0) {
+        for (const convo of rawChatHistory) {
           try {
             const [summaryResult, riskResult] = await Promise.all([
               summarizeConversation({ conversationLog: convo.log }),
@@ -185,7 +183,7 @@ export function GuardianDashboard() {
               alertMessage: riskResult.isCriticalSituation ? riskResult.alertMessage : undefined,
               emotions: emotions
             };
-            updatedProcessedConversations.push(processedConvo);
+            processedConversations.push(processedConvo);
             
             if (riskResult.isCriticalSituation) {
               showNotification('긴급 위험 알림', riskResult.alertMessage);
@@ -194,16 +192,16 @@ export function GuardianDashboard() {
             console.error("Error processing new conversation:", error);
           }
         }
-        localStorage.setItem(processedDataKey, JSON.stringify(updatedProcessedConversations));
+        localStorage.setItem(processedDataKey, JSON.stringify(processedConversations));
       }
 
-      updatedProcessedConversations.sort((a, b) => new Date(b.id).getTime() - new Date(a.id).getTime());
+      processedConversations.sort((a, b) => new Date(b.id).getTime() - new Date(a.id).getTime());
 
       const dailyEmotions: Record<string, { joy: number, sadness: number, neutral: number }> = {};
       const sevenDaysAgo = new Date();
       sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
-      for (const convo of updatedProcessedConversations) {
+      for (const convo of processedConversations) {
         if (new Date(convo.id) < sevenDaysAgo) continue;
         
         const dateKey = new Date(convo.id).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' });
@@ -217,10 +215,14 @@ export function GuardianDashboard() {
       
       const chartData = Object.entries(dailyEmotions)
         .map(([date, data]) => ({ date, ...data }))
-        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date));
+        .sort((a, b) => {
+            const dateA = new Date(a.date.includes('년') ? a.date : `${new Date().getFullYear()}년 ${a.date}`).getTime();
+            const dateB = new Date(b.date.includes('년') ? b.date : `${new Date().getFullYear()}년 ${b.date}`).getTime();
+            return dateA - dateB;
+        });
 
       setEmotionChartData(chartData);
-      setConversations(updatedProcessedConversations);
+      setConversations(processedConversations);
       setIsLoading(false);
     }
 
