@@ -18,6 +18,7 @@ export default function GuardianLoginPage() {
     e.preventDefault();
     // In a real app, you would validate credentials.
     // Here, we just ensure some user data exists for the dashboard to display.
+    // If no user has signed up, create a default user.
     if (!localStorage.getItem('guardianInfo')) {
         const dummyUser = {
             name: '홍길동',

@@ -35,11 +35,17 @@ export default function DashboardLayout({
         const storedInfo = localStorage.getItem('guardianInfo');
         if (storedInfo) {
             setGuardianInfo(JSON.parse(storedInfo));
+        } else {
+            // If no info, redirect to login, as they shouldn't be here.
+            router.push('/');
         }
-    }, []);
+    }, [router]);
 
     const handleLogout = () => {
         localStorage.removeItem('guardianInfo');
+        localStorage.removeItem('guardianConnectionCode');
+        localStorage.removeItem('chatHistory');
+        localStorage.removeItem('isSeniorConnected');
         router.push('/');
     };
 

@@ -21,6 +21,8 @@ export default function GuardianSignupPage() {
     const email = formData.get('email') as string;
 
     const guardianInfo = { name, email };
+    // Clear any previous login info and set the new one
+    localStorage.removeItem('guardianInfo');
     localStorage.setItem('guardianInfo', JSON.stringify(guardianInfo));
     
     router.push('/dashboard');
