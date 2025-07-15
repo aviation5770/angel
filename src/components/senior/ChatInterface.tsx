@@ -1,13 +1,20 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Mic, MicOff } from 'lucide-react';
+import { Mic, MicOff, Bot } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { cn } from '@/lib/utils';
 import { Logo } from '../Logo';
+
+// Extend the window object to include webkitSpeechRecognition
+declare global {
+  interface Window {
+    webkitSpeechRecognition: any;
+  }
+}
 
 interface Message {
   id: number;
@@ -20,44 +27,88 @@ export default function ChatInterface() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [interimTranscript, setInterimTranscript] = useState('');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<any>(null);
 
   const personaName = "Jamie"; // This would be fetched from the guardian's settings
 
   useEffect(() => {
+    // Initialize SpeechRecognition
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = 'ko-KR'; // Set to Korean, can be changed
+
+      recognition.onstart = () => {
+        setIsListening(true);
+        setInterimTranscript('');
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+        setInterimTranscript('');
+      };
+
+      recognition.onerror = (event: any) => {
+        console.error('Speech recognition error:', event.error);
+        setIsListening(false);
+      };
+
+      recognition.onresult = (event: any) => {
+        let finalTranscript = '';
+        let currentInterim = '';
+
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          if (event.results[i].isFinal) {
+            finalTranscript += event.results[i][0].transcript;
+          } else {
+            currentInterim += event.results[i][0].transcript;
+          }
+        }
+        
+        setInterimTranscript(currentInterim);
+
+        if (finalTranscript) {
+           addUserMessage(finalTranscript);
+           // In a real app, you would send this to the AI and get a response
+           setTimeout(() => {
+             addAiMessage("That's very interesting! Tell me more.");
+           }, 1000);
+        }
+      };
+      
+      recognitionRef.current = recognition;
+    } else {
+        console.warn("Speech Recognition not supported in this browser.");
+    }
+
     // Greet the user when the chat loads
-    setMessages([
-      {
-        id: 1,
-        text: `Hi! It's your friend, ${personaName}. What would you like to talk about today?`,
-        sender: 'ai',
-      },
-    ]);
+    addAiMessage(`Hi! It's your friend, ${personaName}. What would you like to talk about today?`);
+
   }, [personaName]);
 
+  const addUserMessage = (text: string) => {
+    setMessages((prev) => [
+      ...prev,
+      { id: Date.now(), text, sender: 'user' },
+    ]);
+  };
+
+  const addAiMessage = (text: string) => {
+     setMessages((prev) => [
+      ...prev,
+      { id: Date.now() + 1, text, sender: 'ai' },
+    ]);
+  }
+
   const handleToggleListening = () => {
-    setIsListening((prev) => !prev);
-    // In a real app, you would start/stop the SpeechRecognition API here.
-    if (!isListening) {
-      // Mock user speaking
-      setInterimTranscript("I was thinking about my garden...")
-      setTimeout(() => {
-        const userMessage = "I was thinking about my garden, it's been a while since I've been out there.";
-        setMessages((prev) => [
-          ...prev,
-          { id: Date.now(), text: userMessage, sender: 'user' },
-        ]);
-        setInterimTranscript("");
-        // Mock AI response
-        setTimeout(() => {
-            const aiResponse = "Oh, that sounds lovely! What kind of flowers do you have in your garden? I bet they are beautiful this time of year.";
-            setMessages((prev) => [
-                ...prev,
-                { id: Date.now() + 1, text: aiResponse, sender: 'ai' },
-            ]);
-        }, 1500)
-      }, 2000);
-    } else {
-        setInterimTranscript("");
+    if (recognitionRef.current) {
+        if (isListening) {
+            recognitionRef.current.stop();
+        } else {
+            recognitionRef.current.start();
+        }
     }
   };
 
@@ -69,7 +120,7 @@ export default function ChatInterface() {
             viewport.scrollTop = viewport.scrollHeight;
         }
     }
-  }, [messages]);
+  }, [messages, interimTranscript]);
 
   return (
     <div className="flex h-screen w-full flex-col bg-accent">
@@ -116,7 +167,7 @@ export default function ChatInterface() {
       </main>
       <footer className="flex flex-col items-center justify-center gap-4 border-t bg-background/50 p-4 backdrop-blur-sm">
         <p className="text-muted-foreground text-lg">
-          {isListening ? 'Listening...' : 'Tap the microphone to talk'}
+          {isListening ? '듣고 있어요...' : '마이크를 눌러서 대화하세요'}
         </p>
         <Button
           onClick={handleToggleListening}
@@ -125,6 +176,7 @@ export default function ChatInterface() {
             'h-24 w-24 rounded-full shadow-lg transition-all duration-300 ease-in-out',
             isListening ? 'bg-destructive hover:bg-destructive/90 scale-110' : 'bg-primary hover:bg-primary/90'
           )}
+          disabled={!recognitionRef.current}
         >
           {isListening ? (
             <MicOff className="h-12 w-12" />
