@@ -16,7 +16,7 @@ import {
 import { LogOut, Settings, LayoutDashboard, MessageSquare, ShieldAlert, Bot } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 
 
@@ -26,6 +26,13 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
     const pathname = usePathname();
+    const router = useRouter();
+
+    const handleLogout = () => {
+        // In a real app, you'd also clear auth tokens, etc.
+        router.push('/');
+    };
+
   return (
     <SidebarProvider>
       <Sidebar>
@@ -57,7 +64,7 @@ export default function DashboardLayout({
                     <span className="font-semibold text-sidebar-foreground">보호자</span>
                     <span className="text-muted-foreground">guardian@email.com</span>
                 </div>
-                <Button variant="ghost" size="icon" className="ml-auto">
+                <Button variant="ghost" size="icon" className="ml-auto" onClick={handleLogout} aria-label="로그아웃">
                     <LogOut />
                 </Button>
             </div>
