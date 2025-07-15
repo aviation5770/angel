@@ -43,7 +43,7 @@ const prompt = ai.definePrompt({
   output: {schema: SummarizeConversationOutputSchema},
   prompt: `You are an AI assistant specialized in summarizing conversations for caregivers. 
   
-  Please provide a concise summary of the following conversation log in KOREAN. 
+  Please provide a concise summary of the following conversation log. The summary MUST be in KOREAN.
   
   The summary should highlight the key topics discussed and the overall emotional state of the senior. This summary should allow caregivers to quickly understand the essence of the conversation without reading the entire log.
 
