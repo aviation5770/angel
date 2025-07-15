@@ -41,11 +41,11 @@ export default function GuardianLoginPage() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">이메일</Label>
-              <Input id="email" type="email" placeholder="name@example.com" required defaultValue="hong.gildong@example.com"/>
+              <Input id="email" type="email" placeholder="name@example.com" required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">비밀번호</Label>
-              <Input id="password" type="password" required defaultValue="password"/>
+              <Input id="password" type="password" required />
             </div>
           </CardContent>
           <CardFooter className="flex-col gap-4">
