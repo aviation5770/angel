@@ -7,6 +7,7 @@ import {
   BarChart2,
   Copy,
   MessageSquare,
+  Settings,
 } from 'lucide-react';
 import {
   Card,
@@ -41,6 +42,17 @@ import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from './ui/dialog';
+import { generatePersonaPrompt } from '@/ai/flows/generate-persona-prompt';
+import { Textarea } from './ui/textarea';
 
 const chartConfig = {
   joy: { label: '기쁨', color: 'hsl(var(--chart-2))' },
@@ -93,35 +105,59 @@ export function GuardianDashboard() {
   const [emotionChartData, setEmotionChartData] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [connectionCode, setConnectionCode] = useState('');
+  const [isPersonaGenerating, setIsPersonaGenerating] = useState(false);
+  const [personaName, setPersonaName] = useState('');
+  const [isSeniorConnected, setIsSeniorConnected] = useState(false);
+  const [guardianEmail, setGuardianEmail] = useState<string | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
     requestNotificationPermission();
 
-    let guardianEmail: string | null = null;
     const currentGuardianStr = localStorage.getItem('currentGuardian');
     if (currentGuardianStr) {
       const currentGuardian = JSON.parse(currentGuardianStr);
-      guardianEmail = currentGuardian.email;
+      setGuardianEmail(currentGuardian.email);
+
       let allGuardianData = JSON.parse(localStorage.getItem('guardianData') || '{}');
-      
       let guardianData = allGuardianData[currentGuardian.email];
+      
       if (!guardianData) {
-        guardianData = {};
+        guardianData = {}; // Initialize if not exists
       }
 
       if (!guardianData.connectionCode) {
         guardianData.connectionCode = `${Math.floor(100 + Math.random() * 900)}-${Math.floor(100 + Math.random() * 900)}`;
-        allGuardianData[currentGuardian.email] = guardianData;
-        localStorage.setItem('guardianData', JSON.stringify(allGuardianData));
       }
+      
+      allGuardianData[currentGuardian.email] = guardianData;
+      localStorage.setItem('guardianData', JSON.stringify(allGuardianData));
+      
       setConnectionCode(guardianData.connectionCode);
+      setPersonaName(guardianData.personaName || '');
+
+      // Check if a senior is linked to THIS guardian
+      const linkedGuardianEmail = localStorage.getItem('linkedGuardianEmail');
+      setIsSeniorConnected(linkedGuardianEmail === currentGuardian.email);
     }
-    
+  }, []);
+
+  useEffect(() => {
     async function loadAndProcessConversations() {
+      if (!guardianEmail) {
+          setIsLoading(false);
+          return;
+      }
+      
+      // Only load conversations if a senior is connected to this guardian
+      const linkedGuardianEmail = localStorage.getItem('linkedGuardianEmail');
+      if (linkedGuardianEmail !== guardianEmail) {
+          setIsLoading(false);
+          return;
+      }
+
       setIsLoading(true);
       const rawChatHistory: StoredConversation[] = JSON.parse(localStorage.getItem('chatHistory') || '[]');
-      
       const processedDataKey = `processedConversations_${guardianEmail}`;
       const previouslyProcessed: ProcessedConversation[] = JSON.parse(localStorage.getItem(processedDataKey) || '[]');
       
@@ -161,10 +197,8 @@ export function GuardianDashboard() {
         localStorage.setItem(processedDataKey, JSON.stringify(updatedProcessedConversations));
       }
 
-      // Sort all conversations by date after processing
       updatedProcessedConversations.sort((a, b) => new Date(b.id).getTime() - new Date(a.id).getTime());
 
-      // Prepare chart data from the last 7 days of processed conversations
       const dailyEmotions: Record<string, { joy: number, sadness: number, neutral: number }> = {};
       const sevenDaysAgo = new Date();
       sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
@@ -190,13 +224,8 @@ export function GuardianDashboard() {
       setIsLoading(false);
     }
 
-    if (guardianEmail) {
-      loadAndProcessConversations();
-    } else {
-      setIsLoading(false);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    loadAndProcessConversations();
+  }, [guardianEmail]);
 
   const handleCopyCode = () => {
     navigator.clipboard.writeText(connectionCode);
@@ -206,13 +235,257 @@ export function GuardianDashboard() {
     });
   };
 
+  const handlePersonaSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!guardianEmail) return;
+
+    setIsPersonaGenerating(true);
+    const formData = new FormData(e.currentTarget);
+    const inputData = {
+        name: formData.get('name') as string,
+        age: parseInt(formData.get('age') as string, 10),
+        relationship: formData.get('relationship') as string,
+        interests: formData.get('interests') as string,
+        personality: formData.get('personality') as string,
+        communicationStyle: formData.get('communicationStyle') as string,
+    };
+    
+    try {
+        const result = await generatePersonaPrompt(inputData);
+        let allGuardianData = JSON.parse(localStorage.getItem('guardianData') || '{}');
+        if (!allGuardianData[guardianEmail]) {
+            allGuardianData[guardianEmail] = {};
+        }
+        allGuardianData[guardianEmail].personaPrompt = result.personaPrompt;
+        allGuardianData[guardianEmail].personaName = inputData.name;
+        localStorage.setItem('guardianData', JSON.stringify(allGuardianData));
+        setPersonaName(inputData.name);
+        toast({
+            title: '페르소나 생성 완료',
+            description: `${inputData.name} 페르소나가 생성되어 어르신 기기에 적용됩니다.`,
+        });
+    } catch (error) {
+        console.error("Error generating persona:", error);
+        toast({
+            variant: 'destructive',
+            title: '페르소나 생성 실패',
+            description: 'AI 페르소나 생성 중 오류가 발생했습니다. 다시 시도해주세요.',
+        });
+    } finally {
+        setIsPersonaGenerating(false);
+        // Maybe close dialog here
+    }
+  };
+
+
   const highRiskAlerts = conversations.filter(c => c.risk === '높음');
+  
+  const renderDashboardContent = () => {
+    if (!isSeniorConnected) {
+        return (
+            <Card>
+                <CardHeader>
+                    <CardTitle>대기 중</CardTitle>
+                    <CardDescription>
+                        어르신 기기가 연결되기를 기다리고 있습니다. 아래 연결 코드를 어르신 기기에 입력해주세요.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-muted-foreground text-center py-8">연결 대기 중...</p>
+                </CardContent>
+            </Card>
+        );
+    }
+
+    return (
+        <Tabs defaultValue="overview" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="overview">
+                <BarChart2 className="mr-2 h-4 w-4" /> 개요
+            </TabsTrigger>
+            <TabsTrigger value="conversations">
+                <MessageSquare className="mr-2 h-4 w-4" /> 대화 기록
+            </TabsTrigger>
+            </TabsList>
+            <TabsContent value="overview" className="mt-4 md:mt-6 space-y-4 md:space-y-6">
+            <Card>
+                <CardHeader>
+                <CardTitle>위험 알림</CardTitle>
+                <CardDescription>
+                    잠재적 위험이나 특이 행동에 대한 즉각적인 알림입니다.
+                </CardDescription>
+                </CardHeader>
+                <CardContent>
+                {isLoading ? (
+                    <Skeleton className="h-20 w-full" />
+                ) : highRiskAlerts.length > 0 ? (
+                    highRiskAlerts.map(alert => (
+                    <Alert variant="destructive" key={alert.id} className="mb-4">
+                        <AlertCircle className="h-4 w-4" />
+                        <AlertTitle>높은 위험 감지됨 ({alert.date})</AlertTitle>
+                        <AlertDescription>
+                        {alert.alertMessage}
+                        </AlertDescription>
+                    </Alert>
+                    ))
+                ) : (
+                    <Alert>
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>안전</AlertTitle>
+                    <AlertDescription>
+                        최근 대화에서 감지된 위험이 없습니다.
+                    </AlertDescription>
+                    </Alert>
+                )}
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                <CardTitle>주간 감정 요약</CardTitle>
+                <CardDescription>
+                    대화를 기반으로 한 감정 상태 개요입니다.
+                </CardDescription>
+                </CardHeader>
+                <CardContent>
+                {isLoading ? <Skeleton className="min-h-[200px] md:min-h-[250px] w-full" /> : 
+                    emotionChartData.length > 0 ? (
+                    <ChartContainer config={chartConfig} className="min-h-[200px] md:min-h-[250px] w-full">
+                        <BarChart accessibilityLayer data={emotionChartData}>
+                        <CartesianGrid vertical={false} />
+                        <XAxis
+                            dataKey="date"
+                            tickLine={false}
+                            tickMargin={10}
+                            axisLine={false}
+                            stroke="#888888"
+                            fontSize={12}
+                        />
+                        <YAxis allowDecimals={false} stroke="#888888" fontSize={12} />
+                        <ChartTooltip content={<ChartTooltipContent />} />
+                        <ChartLegend content={<ChartLegendContent />} />
+                        <Bar dataKey="joy" stackId="a" fill="var(--color-joy)" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="sadness" stackId="a" fill="var(--color-sadness)" />
+                        <Bar dataKey="neutral" stackId="a" fill="var(--color-neutral)" />
+                        </BarChart>
+                    </ChartContainer>
+                    ) : (
+                    <p className="text-muted-foreground text-center py-8">감정 데이터를 표시할 대화 기록이 충분하지 않습니다.</p>
+                    )
+                }
+                </CardContent>
+            </Card>
+            </TabsContent>
+            <TabsContent value="conversations" className="mt-4 md:mt-6">
+            <Card>
+                <CardHeader>
+                <CardTitle>대화 기록</CardTitle>
+                <CardDescription>
+                    최근 대화 요약을 검토합니다.
+                </CardDescription>
+                </CardHeader>
+                <CardContent>
+                {isLoading ? (
+                    <div className="space-y-4">
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                    </div>
+                ) : conversations.length > 0 ? (
+                    <Table>
+                    <TableHeader>
+                        <TableRow>
+                        <TableHead className="hidden md:table-cell">날짜</TableHead>
+                        <TableHead>요약</TableHead>
+                        <TableHead className="text-right">위험</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {conversations.map((convo) => (
+                        <TableRow key={convo.id}>
+                            <TableCell className="hidden md:table-cell">{convo.date}</TableCell>
+                            <TableCell>
+                            <div className="md:hidden text-xs text-muted-foreground">{convo.date}</div>
+                            {convo.summary}
+                            </TableCell>
+                            <TableCell className="text-right">
+                            <Badge
+                                variant={
+                                convo.risk === '높음'
+                                    ? 'destructive'
+                                    : 'secondary'
+                                }
+                            >
+                                {convo.risk}
+                            </Badge>
+                            </TableCell>
+                        </TableRow>
+                        ))}
+                    </TableBody>
+                    </Table>
+                ) : (
+                    <p className="text-muted-foreground text-center py-8">표시할 대화 기록이 없습니다.</p>
+                )}
+                </CardContent>
+            </Card>
+            </TabsContent>
+        </Tabs>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4 md:gap-8">
-      <div>
-        <h1 className="text-2xl md:text-3xl font-bold font-headline">대시보드</h1>
-        <p className="text-muted-foreground">안녕하세요! 부모님의 최근 소식입니다.</p>
+      <div className="flex justify-between items-start">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold font-headline">대시보드</h1>
+          <p className="text-muted-foreground">안녕하세요! 부모님의 최근 소식입니다.</p>
+        </div>
+        <Dialog>
+            <DialogTrigger asChild>
+                <Button variant="outline">
+                    <Settings className="mr-2 h-4 w-4" />
+                    AI 페르소나 설정
+                </Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>AI 페르소나 설정</DialogTitle>
+                    <DialogDescription>
+                        어르신과 대화할 AI의 성격과 역할을 설정합니다. 현재 설정된 이름: {personaName || '기본값'}
+                    </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handlePersonaSubmit} className="space-y-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="name">이름</Label>
+                        <Input id="name" name="name" required placeholder="예: 사랑하는 손녀, 김철수" />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="age">나이</Label>
+                        <Input id="age" name="age" type="number" required placeholder="예: 25" />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="relationship">관계</Label>
+                        <Input id="relationship" name="relationship" required placeholder="예: 손녀, 아들, 친구" />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="interests">관심사</Label>
+                        <Textarea id="interests" name="interests" required placeholder="예: 뜨개질, 여행, 옛날 노래 듣기" />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="personality">성격</Label>
+                        <Textarea id="personality" name="personality" required placeholder="예: 활기차고 긍정적, 차분하고 다정함" />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="communicationStyle">소통 스타일</Label>
+                        <Input id="communicationStyle" name="communicationStyle" required placeholder="예: 존댓말을 사용하지만 친근하게, 반말로 편안하게" />
+                    </div>
+                    <DialogFooter>
+                        <Button type="submit" disabled={isPersonaGenerating}>
+                            {isPersonaGenerating ? '생성 중...' : '페르소나 생성'}
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
       </div>
       
       <Card>
@@ -241,138 +514,9 @@ export function GuardianDashboard() {
           </div>
         </CardContent>
       </Card>
-
-      <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="overview">
-            <BarChart2 className="mr-2 h-4 w-4" /> 개요
-          </TabsTrigger>
-          <TabsTrigger value="conversations">
-            <MessageSquare className="mr-2 h-4 w-4" /> 대화 기록
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="overview" className="mt-4 md:mt-6 space-y-4 md:space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>위험 알림</CardTitle>
-              <CardDescription>
-                잠재적 위험이나 특이 행동에 대한 즉각적인 알림입니다.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                <Skeleton className="h-20 w-full" />
-              ) : highRiskAlerts.length > 0 ? (
-                highRiskAlerts.map(alert => (
-                  <Alert variant="destructive" key={alert.id} className="mb-4">
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertTitle>높은 위험 감지됨 ({alert.date})</AlertTitle>
-                    <AlertDescription>
-                      {alert.alertMessage}
-                    </AlertDescription>
-                  </Alert>
-                ))
-              ) : (
-                <Alert>
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertTitle>안전</AlertTitle>
-                  <AlertDescription>
-                    최근 대화에서 감지된 위험이 없습니다.
-                  </AlertDescription>
-                </Alert>
-              )}
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>주간 감정 요약</CardTitle>
-              <CardDescription>
-                대화를 기반으로 한 감정 상태 개요입니다.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? <Skeleton className="min-h-[200px] md:min-h-[250px] w-full" /> : 
-                emotionChartData.length > 0 ? (
-                  <ChartContainer config={chartConfig} className="min-h-[200px] md:min-h-[250px] w-full">
-                    <BarChart accessibilityLayer data={emotionChartData}>
-                      <CartesianGrid vertical={false} />
-                      <XAxis
-                        dataKey="date"
-                        tickLine={false}
-                        tickMargin={10}
-                        axisLine={false}
-                        stroke="#888888"
-                        fontSize={12}
-                      />
-                      <YAxis allowDecimals={false} stroke="#888888" fontSize={12} />
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <ChartLegend content={<ChartLegendContent />} />
-                      <Bar dataKey="joy" stackId="a" fill="var(--color-joy)" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="sadness" stackId="a" fill="var(--color-sadness)" />
-                      <Bar dataKey="neutral" stackId="a" fill="var(--color-neutral)" />
-                    </BarChart>
-                  </ChartContainer>
-                ) : (
-                  <p className="text-muted-foreground text-center py-8">감정 데이터를 표시할 대화 기록이 충분하지 않습니다.</p>
-                )
-              }
-            </CardContent>
-          </Card>
-        </TabsContent>
-        <TabsContent value="conversations" className="mt-4 md:mt-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>대화 기록</CardTitle>
-              <CardDescription>
-                최근 대화 요약을 검토합니다.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                  <div className="space-y-4">
-                      <Skeleton className="h-12 w-full" />
-                      <Skeleton className="h-12 w-full" />
-                      <Skeleton className="h-12 w-full" />
-                  </div>
-              ) : conversations.length > 0 ? (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="hidden md:table-cell">날짜</TableHead>
-                      <TableHead>요약</TableHead>
-                      <TableHead className="text-right">위험</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {conversations.map((convo) => (
-                      <TableRow key={convo.id}>
-                        <TableCell className="hidden md:table-cell">{convo.date}</TableCell>
-                        <TableCell>
-                          <div className="md:hidden text-xs text-muted-foreground">{convo.date}</div>
-                          {convo.summary}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Badge
-                            variant={
-                              convo.risk === '높음'
-                                ? 'destructive'
-                                : 'secondary'
-                            }
-                          >
-                            {convo.risk}
-                          </Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              ) : (
-                <p className="text-muted-foreground text-center py-8">표시할 대화 기록이 없습니다.</p>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+      {renderDashboardContent()}
     </div>
   );
 }
+
+    

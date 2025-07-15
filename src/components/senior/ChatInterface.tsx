@@ -65,22 +65,48 @@ export default function ChatInterface() {
   const { toast } = useToast();
   const conversationStartTimeRef = useRef<string | null>(null);
 
-  useEffect(() => {
-    // Load persona from linked guardian
-    const linkedGuardianEmail = localStorage.getItem('linkedGuardianEmail');
-    const allGuardianDataStr = localStorage.getItem('guardianData');
-    if (linkedGuardianEmail && allGuardianDataStr) {
-      const allGuardianData = JSON.parse(allGuardianDataStr);
-      const guardianData = allGuardianData[linkedGuardianEmail];
-      if (guardianData && guardianData.personaPrompt) {
-        const customPersona: Persona = {
-          name: guardianData.personaName || 'AI 친구',
-          prompt: guardianData.personaPrompt,
-        };
-        setAvailablePersonas({ custom: customPersona, ...defaultPersonas });
-        setCurrentPersona(customPersona);
-      }
+  const addAiMessage = (text: string, persona = currentPersona, isInitialMessage = false) => {
+    const newAiMessage: Message = { id: Date.now() + 1, text, sender: 'ai' };
+    if (isInitialMessage) {
+      setMessages([newAiMessage]);
+    } else {
+      setMessages(prev => [...prev, newAiMessage]);
     }
+  };
+  
+  const resetChatWithPersona = (persona: Persona) => {
+    saveConversation(messages); // Save previous conversation before switching
+    setCurrentPersona(persona);
+    setMessages([]); // Clear messages for the new persona
+    addAiMessage(`안녕하세요! 당신의 ${persona.name}입니다. 오늘 어떤 이야기를 해볼까요?`, persona, true);
+  };
+  
+  useEffect(() => {
+    const loadPersona = () => {
+      const linkedGuardianEmail = localStorage.getItem('linkedGuardianEmail');
+      const allGuardianDataStr = localStorage.getItem('guardianData');
+      
+      let initialPersona = defaultPersonas.granddaughter;
+      let personas = {...defaultPersonas};
+  
+      if (linkedGuardianEmail && allGuardianDataStr) {
+        const allGuardianData = JSON.parse(allGuardianDataStr);
+        const guardianData = allGuardianData[linkedGuardianEmail];
+        
+        if (guardianData && guardianData.personaPrompt) {
+          const customPersona: Persona = {
+            name: guardianData.personaName || 'AI 친구',
+            prompt: guardianData.personaPrompt,
+          };
+          personas = { custom: customPersona, ...defaultPersonas };
+          initialPersona = customPersona;
+        }
+      }
+      setAvailablePersonas(personas);
+      resetChatWithPersona(initialPersona);
+    };
+  
+    loadPersona();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -105,27 +131,6 @@ export default function ChatInterface() {
 
     conversationStartTimeRef.current = null;
   };
-
-  const addAiMessage = (text: string, persona = currentPersona, isInitialMessage = false) => {
-    const newAiMessage: Message = { id: Date.now() + 1, text, sender: 'ai' };
-    if (isInitialMessage) {
-      setMessages([newAiMessage]);
-    } else {
-      setMessages(prev => [...prev, newAiMessage]);
-    }
-  };
-  
-  const resetChatWithPersona = (persona: Persona) => {
-    saveConversation(messages);
-    setMessages([]);
-    setCurrentPersona(persona);
-    addAiMessage(`안녕하세요! 당신의 ${persona.name}입니다. 오늘 어떤 이야기를 해볼까요?`, persona, true);
-  };
-
-  useEffect(() => {
-    resetChatWithPersona(currentPersona);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   useEffect(() => {
     const SpeechRecognition =
@@ -205,27 +210,32 @@ export default function ChatInterface() {
         cleanup();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [messages]); // Add `messages` to dependencies to pass correct state to saveConversation
   
   const handlePersonaChange = (personaKey: string) => {
     const newPersona = availablePersonas[personaKey];
-    resetChatWithPersona(newPersona);
+    if (currentPersona.name !== newPersona.name) {
+        resetChatWithPersona(newPersona);
+    }
   };
-
+  
   const addUserMessageAndGetResponse = async (text: string) => {
     if (!text.trim()) return;
-
+  
     const newUserMessage: Message = { id: Date.now(), text, sender: 'user' };
     
+    // Add user message to state first
     setMessages(prevMessages => [...prevMessages, newUserMessage]);
     
     setIsGeneratingResponse(true);
+  
     try {
-        const conversationLog = [...messages, newUserMessage]
+        const updatedMessages = [...messages, newUserMessage];
+        const conversationLog = updatedMessages
             .slice(-6)
             .map(msg => `${msg.sender === 'ai' ? currentPersona.name : 'User'}: ${msg.text}`)
             .join('\n');
-
+  
         const result = await generateChatResponse({
             personaPrompt: currentPersona.prompt,
             conversationLog,

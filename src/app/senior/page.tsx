@@ -24,6 +24,7 @@ export default function SeniorLinkPage() {
       const allGuardianData = JSON.parse(allGuardianDataStr);
       let foundGuardianEmail: string | null = null;
       
+      // Iterate over all guardians to find a matching connection code
       for (const email in allGuardianData) {
         if (allGuardianData[email].connectionCode === code) {
           foundGuardianEmail = email;
