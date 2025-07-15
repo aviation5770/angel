@@ -518,5 +518,3 @@ export function GuardianDashboard() {
     </div>
   );
 }
-
-    
