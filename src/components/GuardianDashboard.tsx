@@ -73,6 +73,20 @@ function getEmotionCounts(summary: string) {
     return { joy: joyCount, sadness: sadnessCount, neutral: neutralCount };
 }
 
+function requestNotificationPermission() {
+  if (!('Notification' in window)) {
+    console.log("This browser does not support desktop notification");
+  } else if (Notification.permission !== 'denied') {
+    Notification.requestPermission();
+  }
+}
+
+function showNotification(title: string, body: string) {
+  if (Notification.permission === 'granted') {
+    new Notification(title, { body });
+  }
+}
+
 export function GuardianDashboard() {
   const [conversations, setConversations] = useState<ProcessedConversation[]>([]);
   const [emotionChartData, setEmotionChartData] = useState<any[]>([]);
@@ -81,7 +95,8 @@ export function GuardianDashboard() {
   const { toast } = useToast();
 
   useEffect(() => {
-    // Generate or retrieve connection code based on the current guardian
+    requestNotificationPermission();
+    
     const currentGuardianStr = localStorage.getItem('currentGuardian');
     if (currentGuardianStr) {
       const currentGuardian = JSON.parse(currentGuardianStr);
@@ -110,7 +125,6 @@ export function GuardianDashboard() {
       
       const storedConversations: StoredConversation[] = JSON.parse(storedData);
       const processed: ProcessedConversation[] = [];
-
       const dailyEmotions: Record<string, { joy: number, sadness: number, neutral: number, count: number }> = {};
 
       for (const convo of storedConversations.slice(-7)) {
@@ -122,13 +136,19 @@ export function GuardianDashboard() {
           
           const riskLevel = riskResult.isCriticalSituation ? '높음' : '낮음';
           
-          processed.push({
+          const processedConvo = {
             id: convo.date,
             date: new Date(convo.date).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }),
             summary: summaryResult.summary,
             risk: riskLevel,
             alertMessage: riskResult.isCriticalSituation ? riskResult.alertMessage : undefined,
-          });
+          };
+          processed.push(processedConvo);
+          
+          if (riskResult.isCriticalSituation) {
+            showNotification('긴급 위험 알림', riskResult.alertMessage);
+          }
+
 
           const dateKey = new Date(convo.date).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' });
           if (!dailyEmotions[dateKey]) {
