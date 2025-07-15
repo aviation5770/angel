@@ -20,13 +20,16 @@ export default function SeniorLinkPage() {
     e.preventDefault();
     const guardianCode = localStorage.getItem('guardianConnectionCode');
 
-    if (code === guardianCode) {
+    if (code === guardianCode && guardianCode) {
       localStorage.setItem('isSeniorConnected', 'true');
       toast({
         title: '연결 성공!',
-        description: '보호자와 성공적으로 연결되었습니다.',
+        description: '보호자와 성공적으로 연결되었습니다. 잠시 후 채팅 화면으로 이동합니다.',
       });
-      router.push('/senior/chat');
+      // Add a small delay to ensure the user sees the toast before navigating
+      setTimeout(() => {
+        router.push('/senior/chat');
+      }, 1500);
     } else {
       toast({
         variant: 'destructive',
