@@ -36,15 +36,15 @@ export default function SeniorLinkPage() {
   return (
     <div className="flex min-h-screen w-full flex-col items-center justify-center bg-accent p-4">
       <Card className="w-full max-w-lg text-center shadow-2xl">
-        <CardHeader>
+        <CardHeader className="p-4 md:p-6">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
             <HeartHandshake className="h-10 w-10" />
           </div>
-          <CardTitle className="text-3xl font-bold font-headline">보호자와 연결하기</CardTitle>
-          <CardDescription className="text-lg">보호자 앱의 코드를 입력하여 시작하세요.</CardDescription>
+          <CardTitle className="text-2xl md:text-3xl font-bold font-headline">보호자와 연결하기</CardTitle>
+          <CardDescription className="text-md md:text-lg">보호자 앱의 코드를 입력하여 시작하세요.</CardDescription>
         </CardHeader>
         <form onSubmit={handleConnect}>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-6 px-4 md:px-6">
             <div className="space-y-2 text-left">
               <Label htmlFor="code" className="text-base">보호자 코드</Label>
               <Input
@@ -62,7 +62,7 @@ export default function SeniorLinkPage() {
             </Button>
           </CardContent>
         </form>
-        <CardContent>
+        <CardContent className="p-4 md:p-6">
             <div className="text-center text-sm text-muted-foreground mt-4">
               보호자이신가요?{' '}
               <Link href="/" className="font-medium text-primary underline-offset-4 hover:underline">

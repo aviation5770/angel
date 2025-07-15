@@ -2,11 +2,10 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Mic, MicOff, Bot, LoaderCircle, Users } from 'lucide-react';
+import { Mic, MicOff, LoaderCircle, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { Avatar, AvatarFallback } from '../ui/avatar';
 import { cn } from '@/lib/utils';
 import { Logo } from '../Logo';
 import { generateChatResponse } from '@/ai/flows/generate-chat-response';
@@ -18,7 +17,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-// Extend the window object to include webkitSpeechRecognition
 declare global {
   interface Window {
     webkitSpeechRecognition: any;
@@ -69,7 +67,7 @@ export default function ChatInterface() {
   const conversationStartTimeRef = useRef<string | null>(null);
 
   const saveConversation = (messagesToSave: Message[]) => {
-    if (!conversationStartTimeRef.current || messagesToSave.length <= 1) return; // Don't save empty/initial conversations
+    if (!conversationStartTimeRef.current || messagesToSave.length <= 1) return;
 
     const conversationLog = messagesToSave
       .map(
@@ -87,17 +85,16 @@ export default function ChatInterface() {
     history.push(newConversation);
     localStorage.setItem('chatHistory', JSON.stringify(history));
 
-    conversationStartTimeRef.current = null; // Reset for next conversation
+    conversationStartTimeRef.current = null;
   };
 
   const resetChatWithPersona = (persona: Persona) => {
-    saveConversation(messages); // Save previous conversation before resetting
+    saveConversation(messages);
     setMessages([]);
     addAiMessage(`안녕하세요! 당신의 ${persona.name}입니다. 오늘 어떤 이야기를 해볼까요?`, persona, true);
-  }
+  };
 
   useEffect(() => {
-    // Initial setup for Speech Recognition
     const SpeechRecognition =
       window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
@@ -117,7 +114,6 @@ export default function ChatInterface() {
       recognition.onend = () => {
         setIsListening(false);
         setInterimTranscript('');
-        // Save conversation when listening stops and there are messages
         if (messages.length > 1) {
           saveConversation(messages);
         }
@@ -164,19 +160,20 @@ export default function ChatInterface() {
         description: '현재 사용하시는 브라우저는 음성 인식을 지원하지 않습니다.',
       });
     }
+  }, [toast]);
+  
+  useEffect(() => {
+    resetChatWithPersona(currentPersona);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-    // Set initial persona message after the component has mounted
-    if(messages.length === 0){
-        resetChatWithPersona(currentPersona);
-    }
-    
-    // Cleanup function to save conversation when the component unmounts
+  useEffect(() => {
     const cleanup = () => {
       saveConversation(messages);
     };
     return cleanup;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Run only once on component mount
+  }, [messages]);
 
 
   const handlePersonaChange = (personaKey: string) => {
@@ -189,58 +186,51 @@ export default function ChatInterface() {
     if (!text.trim()) return;
 
     const newUserMessage: Message = { id: Date.now(), text, sender: 'user' };
-    const updatedMessages = [...messages, newUserMessage];
-    setMessages(updatedMessages);
-    setIsGeneratingResponse(true);
+    
+    // Use a functional update to ensure we have the latest state
+    setMessages(prevMessages => {
+        const updatedMessages = [...prevMessages, newUserMessage];
+        
+        // This part runs after the state update
+        (async () => {
+            setIsGeneratingResponse(true);
+            try {
+                const conversationLog = updatedMessages
+                    .slice(-6)
+                    .map(msg => `${msg.sender === 'ai' ? currentPersona.name : 'User'}: ${msg.text}`)
+                    .join('\n');
 
-    try {
-      const conversationLog = updatedMessages
-        .slice(-6) // Get last 6 messages for context
-        .map(
-          (msg) =>
-            `${msg.sender === 'ai' ? currentPersona.name : 'User'}: ${msg.text}`
-        )
-        .join('\n');
+                const result = await generateChatResponse({
+                    personaPrompt: currentPersona.prompt,
+                    conversationLog,
+                    userInput: text,
+                });
+                addAiMessage(result.response);
+            } catch (error) {
+                console.error('Failed to get AI response:', error);
+                toast({
+                    variant: 'destructive',
+                    title: 'AI 응답 오류',
+                    description: '응답을 생성하는 데 실패했습니다. 잠시 후 다시 시도해주세요.',
+                });
+                addAiMessage('죄송해요, 지금은 답변하기 어렵네요. 다른 이야기를 해볼까요?');
+            } finally {
+                setIsGeneratingResponse(false);
+            }
+        })();
 
-      const result = await generateChatResponse({
-        personaPrompt: currentPersona.prompt,
-        conversationLog,
-        userInput: text,
-      });
-      addAiMessage(result.response);
-    } catch (error) {
-      console.error('Failed to get AI response:', error);
-      toast({
-        variant: 'destructive',
-        title: 'AI 응답 오류',
-        description: '응답을 생성하는 데 실패했습니다. 잠시 후 다시 시도해주세요.',
-      });
-      addAiMessage('죄송해요, 지금은 답변하기 어렵네요. 다른 이야기를 해볼까요?');
-    } finally {
-      setIsGeneratingResponse(false);
-    }
-  };
+        return updatedMessages;
+    });
+};
 
 
   const addAiMessage = (text: string, persona = currentPersona, isInitialMessage = false) => {
-    setMessages((prev) => {
-      // Don't add if it's the initial message for an empty chat.
-      if (isInitialMessage && prev.length === 0) {
-         return [{
-          id: Date.now() + 1,
-          text,
-          sender: 'ai',
-        }];
-      }
-      return [
-        ...prev,
-        {
-          id: Date.now() + 1,
-          text,
-          sender: 'ai',
-        },
-      ];
-    });
+    const newAiMessage: Message = { id: Date.now() + 1, text, sender: 'ai' };
+    if (isInitialMessage) {
+      setMessages([newAiMessage]);
+    } else {
+      setMessages(prev => [...prev, newAiMessage]);
+    }
   };
 
   const handleToggleListening = () => {
@@ -266,13 +256,13 @@ export default function ChatInterface() {
 
   return (
     <div className="flex h-screen w-full flex-col bg-accent">
-      <header className="flex items-center justify-between p-4 border-b bg-background/50 backdrop-blur-sm">
+      <header className="flex items-center justify-between p-4 border-b bg-background/50 backdrop-blur-sm shrink-0">
         <Logo />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline">
-              <Users className="mr-2" />
-              대화 상대 변경 ({currentPersona.name})
+              <Users className="mr-2 h-4 w-4" />
+              <span className="truncate">대화 상대 ({currentPersona.name})</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent>
@@ -284,9 +274,9 @@ export default function ChatInterface() {
           </DropdownMenuContent>
         </DropdownMenu>
       </header>
-      <main className="flex-1 p-4 md:p-6 flex flex-col">
-        <ScrollArea className="flex-1" ref={scrollAreaRef}>
-          <div className="space-y-6 pr-4">
+      <main className="flex-1 p-4 md:p-6 flex flex-col overflow-y-auto">
+        <ScrollArea className="flex-1 -mr-4" ref={scrollAreaRef}>
+          <div className="space-y-6 pr-4 pb-4">
             {messages.map((message) => (
               <div
                 key={message.id}
@@ -302,9 +292,9 @@ export default function ChatInterface() {
                 )}
                 <div
                   className={cn(
-                    'max-w-xs md:max-w-md lg:max-w-2xl rounded-2xl p-4 text-lg',
+                    'max-w-[80%] md:max-w-[70%] rounded-2xl p-3 md:p-4 text-base md:text-lg',
                     message.sender === 'user'
-                      ? 'bg-primary/80 text-primary-foreground rounded-br-none'
+                      ? 'bg-primary text-primary-foreground rounded-br-none'
                       : 'bg-background rounded-bl-none shadow'
                   )}
                 >
@@ -314,7 +304,7 @@ export default function ChatInterface() {
             ))}
             {interimTranscript && (
               <div className="flex items-start gap-3 justify-end">
-                <div className="max-w-xs md:max-w-md lg:max-w-2xl rounded-2xl p-4 text-lg bg-primary/40 text-primary-foreground/80 rounded-br-none">
+                <div className="max-w-[80%] md:max-w-[70%] rounded-2xl p-3 md:p-4 text-base md:text-lg bg-primary/40 text-primary-foreground/80 rounded-br-none">
                   <p className="italic">{interimTranscript}</p>
                 </div>
               </div>
@@ -324,7 +314,7 @@ export default function ChatInterface() {
                 <Avatar>
                   <AvatarFallback>{currentPersona.name.charAt(0)}</AvatarFallback>
                 </Avatar>
-                <div className="max-w-xs md:max-w-md lg:max-w-2xl rounded-2xl p-4 text-lg bg-background rounded-bl-none shadow">
+                <div className="max-w-xs md:max-w-md rounded-2xl p-3 md:p-4 text-base md:text-lg bg-background rounded-bl-none shadow">
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <LoaderCircle className="w-5 h-5 animate-spin" />
                     <span>생각 중...</span>
@@ -335,8 +325,8 @@ export default function ChatInterface() {
           </div>
         </ScrollArea>
       </main>
-      <footer className="flex flex-col items-center justify-center gap-4 border-t bg-background/50 p-4 backdrop-blur-sm">
-        <p className="text-muted-foreground text-lg">
+      <footer className="flex flex-col items-center justify-center gap-2 md:gap-4 border-t bg-background/50 p-4 backdrop-blur-sm shrink-0">
+        <p className="text-muted-foreground text-base md:text-lg text-center">
           {isListening
             ? '듣고 있어요...'
             : isGeneratingResponse
@@ -347,7 +337,7 @@ export default function ChatInterface() {
           onClick={handleToggleListening}
           size="icon"
           className={cn(
-            'h-24 w-24 rounded-full shadow-lg transition-all duration-300 ease-in-out',
+            'h-20 w-20 md:h-24 md:w-24 rounded-full shadow-lg transition-all duration-300 ease-in-out',
             isListening
               ? 'bg-destructive hover:bg-destructive/90 scale-110'
               : 'bg-primary hover:bg-primary/90'
@@ -355,9 +345,9 @@ export default function ChatInterface() {
           disabled={!recognitionRef.current || isGeneratingResponse}
         >
           {isListening ? (
-            <MicOff className="h-12 w-12" />
+            <MicOff className="h-10 w-10 md:h-12 md:w-12" />
           ) : (
-            <Mic className="h-12 w-12" />
+            <Mic className="h-10 w-10 md:h-12 md:w-12" />
           )}
           <span className="sr-only">
             {isListening ? 'Stop listening' : 'Start listening'}

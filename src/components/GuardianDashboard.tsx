@@ -5,9 +5,8 @@ import React, { useState, useEffect } from 'react';
 import {
   AlertCircle,
   BarChart2,
-  Bot,
-  MessageSquare,
   Copy,
+  MessageSquare,
 } from 'lucide-react';
 import {
   Card,
@@ -143,7 +142,7 @@ export function GuardianDashboard() {
       })).slice(-7);
 
       setEmotionChartData(chartData);
-      setConversations(processed.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+      setConversations(processed.sort((a, b) => new Date(b.id).getTime() - new Date(a.id).getTime()));
       setIsLoading(false);
     }
 
@@ -161,9 +160,9 @@ export function GuardianDashboard() {
   const highRiskAlerts = conversations.filter(c => c.risk === '높음');
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-4 md:gap-8">
       <div>
-        <h1 className="text-3xl font-bold font-headline">대시보드</h1>
+        <h1 className="text-2xl md:text-3xl font-bold font-headline">대시보드</h1>
         <p className="text-muted-foreground">안녕하세요! 부모님의 최근 소식입니다.</p>
       </div>
       
@@ -203,7 +202,7 @@ export function GuardianDashboard() {
             <MessageSquare className="mr-2 h-4 w-4" /> 대화 기록
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="overview" className="mt-6 space-y-6">
+        <TabsContent value="overview" className="mt-4 md:mt-6 space-y-4 md:space-y-6">
           <Card>
             <CardHeader>
               <CardTitle>위험 알림</CardTitle>
@@ -243,9 +242,9 @@ export function GuardianDashboard() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {isLoading ? <Skeleton className="min-h-[250px] w-full" /> : 
+              {isLoading ? <Skeleton className="min-h-[200px] md:min-h-[250px] w-full" /> : 
                 emotionChartData.length > 0 ? (
-                  <ChartContainer config={chartConfig} className="min-h-[250px] w-full">
+                  <ChartContainer config={chartConfig} className="min-h-[200px] md:min-h-[250px] w-full">
                     <BarChart accessibilityLayer data={emotionChartData}>
                       <CartesianGrid vertical={false} />
                       <XAxis
@@ -253,8 +252,10 @@ export function GuardianDashboard() {
                         tickLine={false}
                         tickMargin={10}
                         axisLine={false}
+                        stroke="#888888"
+                        fontSize={12}
                       />
-                      <YAxis allowDecimals={false} />
+                      <YAxis allowDecimals={false} stroke="#888888" fontSize={12} />
                       <ChartTooltip content={<ChartTooltipContent />} />
                       <ChartLegend content={<ChartLegendContent />} />
                       <Bar dataKey="joy" stackId="a" fill="var(--color-joy)" radius={[4, 4, 0, 0]} />
@@ -263,13 +264,13 @@ export function GuardianDashboard() {
                     </BarChart>
                   </ChartContainer>
                 ) : (
-                  <p className="text-muted-foreground text-center">감정 데이터를 표시할 대화 기록이 충분하지 않습니다.</p>
+                  <p className="text-muted-foreground text-center py-8">감정 데이터를 표시할 대화 기록이 충분하지 않습니다.</p>
                 )
               }
             </CardContent>
           </Card>
         </TabsContent>
-        <TabsContent value="conversations" className="mt-6">
+        <TabsContent value="conversations" className="mt-4 md:mt-6">
           <Card>
             <CardHeader>
               <CardTitle>대화 기록</CardTitle>
@@ -288,16 +289,19 @@ export function GuardianDashboard() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>날짜</TableHead>
+                      <TableHead className="hidden md:table-cell">날짜</TableHead>
                       <TableHead>요약</TableHead>
-                      <TableHead className="text-right">위험 수준</TableHead>
+                      <TableHead className="text-right">위험</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {conversations.map((convo) => (
                       <TableRow key={convo.id}>
-                        <TableCell>{convo.date}</TableCell>
-                        <TableCell>{convo.summary}</TableCell>
+                        <TableCell className="hidden md:table-cell">{convo.date}</TableCell>
+                        <TableCell>
+                          <div className="md:hidden text-xs text-muted-foreground">{convo.date}</div>
+                          {convo.summary}
+                        </TableCell>
                         <TableCell className="text-right">
                           <Badge
                             variant={
@@ -314,7 +318,7 @@ export function GuardianDashboard() {
                   </TableBody>
                 </Table>
               ) : (
-                <p className="text-muted-foreground text-center">표시할 대화 기록이 없습니다.</p>
+                <p className="text-muted-foreground text-center py-8">표시할 대화 기록이 없습니다.</p>
               )}
             </CardContent>
           </Card>

@@ -1,3 +1,4 @@
+
 'use client'
 
 import Link from "next/link";
@@ -13,7 +14,7 @@ import {
   SidebarTrigger,
   SidebarInset,
 } from "@/components/ui/sidebar";
-import { LogOut, Settings, LayoutDashboard, MessageSquare, ShieldAlert, Bot } from "lucide-react";
+import { LogOut, LayoutDashboard } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { usePathname, useRouter } from "next/navigation";
