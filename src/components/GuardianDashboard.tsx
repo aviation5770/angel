@@ -54,11 +54,12 @@ interface StoredConversation {
 }
 
 interface ProcessedConversation {
-  id: string;
-  date: string;
+  id: string; // ISO date string, used as a unique key
+  date: string; // Formatted date string for display
   summary: string;
-  risk: '낮음' | '중간' | '높음';
+  risk: '낮음' | '높음';
   alertMessage?: string;
+  emotions: { joy: number, sadness: number, neutral: number };
 }
 
 const emotionKeywords = {
@@ -96,10 +97,12 @@ export function GuardianDashboard() {
 
   useEffect(() => {
     requestNotificationPermission();
-    
+
+    let guardianEmail: string | null = null;
     const currentGuardianStr = localStorage.getItem('currentGuardian');
     if (currentGuardianStr) {
       const currentGuardian = JSON.parse(currentGuardianStr);
+      guardianEmail = currentGuardian.email;
       let allGuardianData = JSON.parse(localStorage.getItem('guardianData') || '{}');
       
       let guardianData = allGuardianData[currentGuardian.email];
@@ -117,67 +120,82 @@ export function GuardianDashboard() {
     
     async function loadAndProcessConversations() {
       setIsLoading(true);
-      const storedData = localStorage.getItem('chatHistory');
-      if (!storedData) {
-        setIsLoading(false);
-        return;
+      const rawChatHistory: StoredConversation[] = JSON.parse(localStorage.getItem('chatHistory') || '[]');
+      
+      const processedDataKey = `processedConversations_${guardianEmail}`;
+      const previouslyProcessed: ProcessedConversation[] = JSON.parse(localStorage.getItem(processedDataKey) || '[]');
+      
+      const processedIds = new Set(previouslyProcessed.map(c => c.id));
+      const newConversations = rawChatHistory.filter(c => !processedIds.has(c.date));
+
+      let updatedProcessedConversations = [...previouslyProcessed];
+
+      if (newConversations.length > 0) {
+        for (const convo of newConversations) {
+          try {
+            const [summaryResult, riskResult] = await Promise.all([
+              summarizeConversation({ conversationLog: convo.log }),
+              detectRisk({ conversationLog: convo.log }),
+            ]);
+            
+            const riskLevel = riskResult.isCriticalSituation ? '높음' : '낮음';
+            const emotions = getEmotionCounts(summaryResult.summary);
+            
+            const processedConvo: ProcessedConversation = {
+              id: convo.date,
+              date: new Date(convo.date).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }),
+              summary: summaryResult.summary,
+              risk: riskLevel,
+              alertMessage: riskResult.isCriticalSituation ? riskResult.alertMessage : undefined,
+              emotions: emotions
+            };
+            updatedProcessedConversations.push(processedConvo);
+            
+            if (riskResult.isCriticalSituation) {
+              showNotification('긴급 위험 알림', riskResult.alertMessage);
+            }
+          } catch (error) {
+            console.error("Error processing new conversation:", error);
+          }
+        }
+        localStorage.setItem(processedDataKey, JSON.stringify(updatedProcessedConversations));
+      }
+
+      // Sort all conversations by date after processing
+      updatedProcessedConversations.sort((a, b) => new Date(b.id).getTime() - new Date(a.id).getTime());
+
+      // Prepare chart data from the last 7 days of processed conversations
+      const dailyEmotions: Record<string, { joy: number, sadness: number, neutral: number }> = {};
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+      for (const convo of updatedProcessedConversations) {
+        if (new Date(convo.id) < sevenDaysAgo) continue;
+        
+        const dateKey = new Date(convo.id).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' });
+        if (!dailyEmotions[dateKey]) {
+          dailyEmotions[dateKey] = { joy: 0, sadness: 0, neutral: 0 };
+        }
+        dailyEmotions[dateKey].joy += convo.emotions.joy;
+        dailyEmotions[dateKey].sadness += convo.emotions.sadness;
+        dailyEmotions[dateKey].neutral += convo.emotions.neutral;
       }
       
-      const storedConversations: StoredConversation[] = JSON.parse(storedData);
-      const processed: ProcessedConversation[] = [];
-      const dailyEmotions: Record<string, { joy: number, sadness: number, neutral: number, count: number }> = {};
-
-      for (const convo of storedConversations.slice(-7)) {
-        try {
-          const [summaryResult, riskResult] = await Promise.all([
-            summarizeConversation({ conversationLog: convo.log }),
-            detectRisk({ conversationLog: convo.log }),
-          ]);
-          
-          const riskLevel = riskResult.isCriticalSituation ? '높음' : '낮음';
-          
-          const processedConvo = {
-            id: convo.date,
-            date: new Date(convo.date).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }),
-            summary: summaryResult.summary,
-            risk: riskLevel,
-            alertMessage: riskResult.isCriticalSituation ? riskResult.alertMessage : undefined,
-          };
-          processed.push(processedConvo);
-          
-          if (riskResult.isCriticalSituation) {
-            showNotification('긴급 위험 알림', riskResult.alertMessage);
-          }
-
-
-          const dateKey = new Date(convo.date).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' });
-          if (!dailyEmotions[dateKey]) {
-            dailyEmotions[dateKey] = { joy: 0, sadness: 0, neutral: 0, count: 0 };
-          }
-          const emotions = getEmotionCounts(summaryResult.summary);
-          dailyEmotions[dateKey].joy += emotions.joy;
-          dailyEmotions[dateKey].sadness += emotions.sadness;
-          dailyEmotions[dateKey].neutral += emotions.neutral;
-          dailyEmotions[dateKey].count++;
-
-        } catch (error) {
-          console.error("Error processing conversation:", error);
-        }
-      }
-
-      const chartData = Object.entries(dailyEmotions).map(([date, data]) => ({
-          date,
-          joy: data.joy,
-          sadness: data.sadness,
-          neutral: data.neutral,
-      })).slice(-7);
+      const chartData = Object.entries(dailyEmotions)
+        .map(([date, data]) => ({ date, ...data }))
+        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date));
 
       setEmotionChartData(chartData);
-      setConversations(processed.sort((a, b) => new Date(b.id).getTime() - new Date(a.id).getTime()));
+      setConversations(updatedProcessedConversations);
       setIsLoading(false);
     }
 
-    loadAndProcessConversations();
+    if (guardianEmail) {
+      loadAndProcessConversations();
+    } else {
+      setIsLoading(false);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleCopyCode = () => {
