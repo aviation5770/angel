@@ -186,7 +186,7 @@ export function PersonaCustomizer() {
                       <SelectItem value="Formal">Formal</SelectItem>
                       <SelectItem value="Informal">Informal</SelectItem>
                       <SelectItem value="Friendly">Friendly</SelectItem>
-                      <SelectItem value="Respectful">Respectful</_SelectItem>
+                      <SelectItem value="Respectful">Respectful</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
