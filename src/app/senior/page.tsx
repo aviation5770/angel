@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useRouter } from 'next/navigation';
@@ -24,11 +25,9 @@ export default function SeniorLinkPage() {
       localStorage.setItem('isSeniorConnected', 'true');
       toast({
         title: '연결 성공!',
-        description: '보호자와 성공적으로 연결되었습니다. 잠시 후 채팅 화면으로 이동합니다.',
+        description: '보호자와 성공적으로 연결되었습니다.',
       });
-      setTimeout(() => {
-        window.location.href = '/senior/chat';
-      }, 1500);
+      router.push('/senior/chat');
     } else {
       toast({
         variant: 'destructive',
